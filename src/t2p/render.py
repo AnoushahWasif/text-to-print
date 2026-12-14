@@ -19,7 +19,7 @@ from pathlib import Path
 
 import psutil
 
-from t2p import tools
+from t2p import scadcheck, tools
 
 TIMEOUT = 60.0  # seconds
 MEMORY_MB = 2048
@@ -44,6 +44,7 @@ class Result:
     errors: list[str] = field(default_factory=list)
     warnings: list[str] = field(default_factory=list)
     stopped: str | None = None  # "time", "memory" or "size" when the render was killed
+    refused: bool = False  # the code check refused it, so OpenSCAD never ran
 
 
 def _env() -> dict[str, str]:
@@ -102,7 +103,27 @@ def render(
     max_stl: int = MAX_STL,
     exe: Path | None = None,
 ) -> Result:
-    """Render code to out (binary STL). out is written only when the render succeeds."""
+    """Check code, then render it to out (binary STL). Refused code is never run.
+
+    out is written only when the render succeeds.
+    """
+    if len(code) > MAX_CODE:
+        raise RenderError(f"code is longer than {MAX_CODE} characters")
+    problems = scadcheck.check(code)
+    if problems:
+        return Result(False, None, 0.0, 0.0, [f"refused: {p}" for p in problems], refused=True)
+    return _run(code, out, timeout, memory_mb, max_stl, exe)
+
+
+def _run(
+    code: str,
+    out: Path,
+    timeout: float = TIMEOUT,
+    memory_mb: float = MEMORY_MB,
+    max_stl: int = MAX_STL,
+    exe: Path | None = None,
+) -> Result:
+    """Render without the code check. Only tests call this, to prove what the check stops."""
     if len(code) > MAX_CODE:
         raise RenderError(f"code is longer than {MAX_CODE} characters")
     exe = exe or tools.executable()
