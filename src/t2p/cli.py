@@ -4,7 +4,7 @@ import argparse
 import sys
 from pathlib import Path
 
-from t2p import __version__, checks, llm, loop, tools
+from t2p import __version__, checks, llm, loop, report, tools
 from t2p.checks import MeshError
 from t2p.prompt import PromptError
 from t2p.tools import ToolError
@@ -50,6 +50,7 @@ def cmd_make(args: argparse.Namespace) -> int:
     else:
         print(f"no part: {o.stopped}")
     print(f"log {folder / 'run.json'}", file=sys.stderr)
+    print(f"report {report.write(folder, args.description)}", file=sys.stderr)
     return 0 if o.passed else 1
 
 

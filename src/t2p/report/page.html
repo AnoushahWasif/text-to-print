@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="{{CSP}}">
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{TITLE}}</title>
+<style>{{STYLE}}</style>
+</head>
+<body>
+<header>
+  <h1 id="description"></h1>
+  <p id="verdict"></p>
+  <p class="hint" id="meta"></p>
+</header>
+<main>
+  <section id="views"></section>
+  <section>
+    <h2>Checks</h2>
+    <table id="checks"><thead><tr><th></th><th>Check</th><th>Result</th></tr></thead><tbody></tbody></table>
+    <p class="hint">These checks are geometric only. They say nothing about strength, material or how much load a part can take.</p>
+  </section>
+  <section>
+    <h2>Rounds</h2>
+    <ol id="rounds"></ol>
+  </section>
+  <section>
+    <h2>Parameters</h2>
+    <table id="parameters"><tbody></tbody></table>
+  </section>
+  <section>
+    <h2>Code</h2>
+    <pre id="code"></pre>
+  </section>
+</main>
+<script type="application/json" id="data">{{DATA}}</script>
+<script>{{SCRIPT}}</script>
+</body>
+</html>
