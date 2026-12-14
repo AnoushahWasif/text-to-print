@@ -57,3 +57,27 @@ def test_check_of_a_broken_file_is_one_line(tmp_path, capsys):
     bad.write_bytes(b"\0" * 80 + (10**6).to_bytes(4, "little"))
     assert cli.main(["check", str(bad)]) == 2
     assert capsys.readouterr().err.startswith("t2p: bad.stl: says 1000000 triangles")
+
+
+def test_make_runs_the_loop_and_reports(tmp_path, capsys, monkeypatch):
+    from openscad import EXE
+
+    if EXE is None:
+        pytest.skip("run `t2p tools get` first")
+    good = '{"code": "cube([40, 30, 10]);", "parameters": {}, "notes": "a block"}'
+    asked = []
+    monkeypatch.setattr(cli.llm, "ask", lambda p, model: asked.append(model) or good)
+    out = tmp_path / "run"
+    assert cli.main(["make", "a block", "-o", str(out), "--model", "qwen2.5-coder:3b"]) == 0
+    o, err = capsys.readouterr()
+    assert o.startswith(f"{out / 'part.stl'}: passed every check (round 1)")
+    assert "round 1: pass" in err and asked == ["qwen2.5-coder:3b"]
+
+
+def test_make_wont_write_into_a_full_folder(tmp_path, capsys, monkeypatch):
+    (tmp_path / "mine.txt").write_text("keep")
+    monkeypatch.setattr(cli.llm, "ask", lambda p, model: pytest.fail("asked the model"))
+    assert cli.main(["make", "a block", "-o", str(tmp_path)]) == 2
+    assert "isn't empty" in capsys.readouterr().err
+    assert cli.main(["make", "  ", "-o", str(tmp_path / "new")]) == 2
+    assert "description is empty" in capsys.readouterr().err

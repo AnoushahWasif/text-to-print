@@ -4,8 +4,9 @@ import argparse
 import sys
 from pathlib import Path
 
-from t2p import __version__, checks, tools
+from t2p import __version__, checks, llm, loop, tools
 from t2p.checks import MeshError
+from t2p.prompt import PromptError
 from t2p.tools import ToolError
 
 
@@ -26,6 +27,30 @@ def cmd_check(args: argparse.Namespace) -> int:
     failed = sum(not c.passed for c in found)
     print(f"\n{len(found) - failed} of {len(found)} checks passed", file=sys.stderr)
     return 1 if failed else 0
+
+
+def cmd_make(args: argparse.Namespace) -> int:
+    folder = Path(args.output)
+    if folder.exists() and any(folder.iterdir()) and not args.force:
+        raise ToolError(f"{folder} isn't empty; use --force to write into it")
+    model = args.model
+    o = loop.make(args.description, lambda p: llm.ask(p, model), folder, model=model,
+                  max_fixes=args.max_fixes)  # fmt: skip
+    for r in o.rounds:
+        state = (
+            "pass" if r.passed else ("refused" if r.refused else f"{len(r.problems)} problem(s)")
+        )
+        print(f"round {r.number}: {state} ({r.seconds:.0f} s)", file=sys.stderr)
+        for p in r.problems[:5]:
+            print(f"    {p}", file=sys.stderr)
+    if o.passed:
+        print(f"{o.stl}: passed every check (round {o.best})")
+    elif o.stl:
+        print(f"{o.stl}: best effort from round {o.best}; {o.stopped}, not every check passed")
+    else:
+        print(f"no part: {o.stopped}")
+    print(f"log {folder / 'run.json'}", file=sys.stderr)
+    return 0 if o.passed else 1
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -50,12 +75,21 @@ def main(argv: list[str] | None = None) -> int:
                    help="mm² that must lie flat on the bed")  # fmt: skip
     c.set_defaults(run=cmd_check)
 
+    m = commands.add_parser("make", help="describe a part; get a checked STL")
+    m.add_argument("description")
+    m.add_argument("-o", "--output", required=True, help="folder for part.stl, part.scad, run.json")
+    m.add_argument("--model", default=llm.DEFAULT_MODEL, help="Ollama model (default: %(default)s)")
+    m.add_argument("--max-fixes", type=int, default=loop.MAX_FIXES, choices=range(0, 6),
+                   help="fix rounds after the first answer (default: %(default)s)")  # fmt: skip
+    m.add_argument("--force", action="store_true", help="write into a folder that isn't empty")
+    m.set_defaults(run=cmd_make)
+
     args = parser.parse_args(argv)
     if not args.command:
         parser.print_help()
         return 0
     try:
         return args.run(args)
-    except (ToolError, MeshError) as e:
+    except (ToolError, MeshError, PromptError) as e:
         print(f"t2p: {e}", file=sys.stderr)
         return 2
