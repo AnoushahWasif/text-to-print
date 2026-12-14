@@ -1,0 +1,28 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+*.egg-info/
+build/
+dist/
+
+# Tooling
+.pytest_cache/
+.ruff_cache/
+
+# What runs make: models, renders and previews are outputs, not source
+out/
+work/
+*.stl
+*.3mf
+*.png
+!docs/img/*.png
+
+# Portable OpenSCAD (downloaded and checked by hash, never committed)
+.tools/
+
+# Local env
+.env
+.DS_Store
+.vscode/
+.idea/
