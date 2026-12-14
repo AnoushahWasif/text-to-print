@@ -8,6 +8,7 @@ it runs out of time, uses too much memory, or writes too big a file. The code ch
 """
 
 import contextlib
+import math
 import os
 import re
 import shutil
@@ -71,11 +72,36 @@ def png(view: str) -> tuple[str, tuple[str, ...]]:
                           "--colorscheme=Tomorrow"))  # fmt: skip
 
 
-def command(exe: Path, output: tuple[str, tuple[str, ...]] = STL) -> list[str]:
-    # every argument is fixed here; names are relative to the empty working folder, and
-    # nothing from the model is an argument
+DEFINE_NAME = re.compile(r"^[A-Za-z_][A-Za-z0-9_]{0,40}$")
+
+
+def define_args(defines: dict[str, float | bool]) -> list[str]:
+    """-D overrides, which OpenSCAD evaluates as expressions: so only an OpenSCAD name, and a
+    value Python formats itself as a plain number or true/false."""
+    args = []
+    for name, value in defines.items():
+        if not isinstance(name, str) or not DEFINE_NAME.match(name):
+            raise RenderError(f"{name!r} isn't an OpenSCAD name")
+        if isinstance(value, bool):
+            text = "true" if value else "false"
+        elif isinstance(value, int | float) and math.isfinite(value) and abs(value) < 1e6:
+            text = repr(value)
+        else:
+            raise RenderError(f"{name}: {value!r} isn't a plain number or true/false")
+        args += ["-D", f"{name}={text}"]
+    return args
+
+
+def command(
+    exe: Path,
+    output: tuple[str, tuple[str, ...]] = STL,
+    defines: dict[str, float | bool] | None = None,
+) -> list[str]:
+    # every argument is fixed here or built by define_args; names are relative to the empty
+    # working folder, and nothing from the model is an argument
     name, extra = output
-    return [str(exe), "--backend=manifold", *extra, "-o", name, "model.scad"]
+    return [str(exe), "--backend=manifold", *extra, *define_args(defines or {}), "-o", name,
+            "model.scad"]  # fmt: skip
 
 
 def _tree_mb(p: psutil.Process) -> float:
@@ -119,6 +145,7 @@ def render(
     memory_mb: float = MEMORY_MB,
     max_stl: int = MAX_STL,
     exe: Path | None = None,
+    defines: dict[str, float | bool] | None = None,
 ) -> Result:
     """Check code, then render it to out (binary STL). Refused code is never run.
 
@@ -129,7 +156,7 @@ def render(
     problems = scadcheck.check(code)
     if problems:
         return Result(False, None, 0.0, 0.0, [f"refused: {p}" for p in problems], refused=True)
-    return _run(code, out, timeout, memory_mb, max_stl, exe)
+    return _run(code, out, timeout, memory_mb, max_stl, exe, defines=defines)
 
 
 def preview(code: str, out: Path, view: str = "iso", timeout: float = TIMEOUT) -> Result:
@@ -150,6 +177,7 @@ def _run(
     max_stl: int = MAX_STL,
     exe: Path | None = None,
     output: tuple[str, tuple[str, ...]] = STL,
+    defines: dict[str, float | bool] | None = None,
 ) -> Result:
     """Render without the code check. Only tests call this, to prove what the check stops."""
     if len(code) > MAX_CODE:
@@ -167,7 +195,7 @@ def _run(
         peak, stopped = 0.0, None
         with log.open("wb") as sink:
             proc = subprocess.Popen(
-                command(exe, output), cwd=folder, env=_env(), stdin=subprocess.DEVNULL,
+                command(exe, output, defines), cwd=folder, env=_env(), stdin=subprocess.DEVNULL,
                 stdout=sink, stderr=subprocess.STDOUT,
             )  # fmt: skip
             watch = psutil.Process(proc.pid)
