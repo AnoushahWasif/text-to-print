@@ -80,6 +80,7 @@ def test_a_download_that_doesnt_match_the_pin_leaves_nothing(tmp_path, serve, ch
         ({"a/../../escape.txt": b"x"}, None),
         ({"/abs/escape.txt": b"x"}, None),
         ({"C:/escape.txt": b"x"}, None),
+        ({"a\\..\\..\\escape.txt": b"x"}, None),
         ({"a/openscad.com": b"exe"}, "a/link"),
     ],
 )

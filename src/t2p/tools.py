@@ -99,13 +99,20 @@ def download(b: Build, dest: Path) -> None:
         part.unlink(missing_ok=True)
 
 
+def _odd(name: str) -> bool:
+    # a drive letter, a backslash or a leading slash means something different on each OS;
+    # a normal archive has none of them, so refuse them by name everywhere
+    return ":" in name or "\\" in name or name.startswith("/")
+
+
 def unzip(archive: Path, into: Path) -> None:
     """Extract archive into `into`, refusing any entry that would land outside it."""
     base = into.resolve()
     with zipfile.ZipFile(archive) as z:
         for info in z.infolist():
             target = (base / info.filename).resolve()
-            if not target.is_relative_to(base) or (info.external_attr >> 16) & 0o170000 == 0o120000:
+            link = (info.external_attr >> 16) & 0o170000 == 0o120000
+            if _odd(info.filename) or link or not target.is_relative_to(base):
                 raise ToolError(
                     f"{archive.name}: entry {info.filename!r} points outside the folder"
                 )
