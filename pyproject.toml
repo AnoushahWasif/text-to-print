@@ -6,7 +6,11 @@ readme = "README.md"
 license = "MIT"
 requires-python = ">=3.12"
 dependencies = [
+    "networkx>=3",
+    "numpy>=2",
     "psutil>=6",
+    "scipy>=1.13",
+    "trimesh>=4",
 ]
 
 [project.scripts]
