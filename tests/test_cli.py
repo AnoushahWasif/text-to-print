@@ -82,3 +82,14 @@ def test_make_wont_write_into_a_full_folder(tmp_path, capsys, monkeypatch):
     assert "isn't empty" in capsys.readouterr().err
     assert cli.main(["make", "  ", "-o", str(tmp_path / "new")]) == 2
     assert "description is empty" in capsys.readouterr().err
+
+
+def test_tweak_refuses_an_unknown_parameter_in_one_line(tmp_path, capsys):
+    import json
+
+    (tmp_path / "run.json").write_text(json.dumps(
+        {"best_round": 1, "rounds": [{"number": 1, "parameters": {"width": 60}}]}))  # fmt: skip
+    (tmp_path / "part.scad").write_text("width = 60; cube(width);")
+    assert cli.main(["tweak", str(tmp_path), "--set", "depth=5"]) == 2
+    err = capsys.readouterr().err
+    assert err.startswith("t2p: 'depth' isn't a parameter of this part (it has: width)")

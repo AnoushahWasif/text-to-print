@@ -4,10 +4,12 @@ import argparse
 import sys
 from pathlib import Path
 
-from t2p import __version__, checks, llm, loop, report, tools
+from t2p import __version__, checks, llm, loop, report, tools, tweak
 from t2p.checks import MeshError
 from t2p.prompt import PromptError
+from t2p.render import RenderError
 from t2p.tools import ToolError
+from t2p.tweak import TweakError
 
 
 def cmd_tools_get(args: argparse.Namespace) -> int:
@@ -54,6 +56,18 @@ def cmd_make(args: argparse.Namespace) -> int:
     return 0 if o.passed else 1
 
 
+def cmd_tweak(args: argparse.Namespace) -> int:
+    log = tweak.tweak(Path(args.folder), args.set)
+    for e in log["errors"]:
+        print(f"    {e}", file=sys.stderr)
+    for c in log["checks"]:
+        print(f"{'pass' if c['passed'] else 'FAIL'}  {c['name']:<11} {c['detail']}")
+    where = Path(args.folder) / "tweak.stl"
+    print(f"{where if log['rendered'] else 'not rendered'}; log {Path(args.folder) / 'tweak.json'}",
+          file=sys.stderr)  # fmt: skip
+    return 0 if log["passed"] else 1
+
+
 def main(argv: list[str] | None = None) -> int:
     # Windows writes piped output in the old code page, which turns "mm²" into "mm�"
     for stream in (sys.stdout, sys.stderr):
@@ -85,12 +99,18 @@ def main(argv: list[str] | None = None) -> int:
     m.add_argument("--force", action="store_true", help="write into a folder that isn't empty")
     m.set_defaults(run=cmd_make)
 
+    tw = commands.add_parser("tweak", help="change a finished part's parameters and re-check it")
+    tw.add_argument("folder", help="a folder t2p make wrote")
+    tw.add_argument("--set", action="append", required=True, metavar="NAME=VALUE",
+                    help="a parameter's new value; repeat for more")  # fmt: skip
+    tw.set_defaults(run=cmd_tweak)
+
     args = parser.parse_args(argv)
     if not args.command:
         parser.print_help()
         return 0
     try:
         return args.run(args)
-    except (ToolError, MeshError, PromptError) as e:
+    except (ToolError, MeshError, PromptError, TweakError, RenderError) as e:
         print(f"t2p: {e}", file=sys.stderr)
         return 2
