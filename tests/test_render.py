@@ -107,3 +107,27 @@ def test_an_stl_over_the_size_cap_is_refused(tmp_path):
     out = tmp_path / "big.stl"
     r = render.render("cube(10);", out, max_stl=100)
     assert not r.ok and r.stopped == "size" and not out.exists()
+
+
+def test_preview_commands_are_fixed_per_view(tmp_path):
+    for view in render.VIEWS:
+        args = render.command(tmp_path / "openscad.com", render.png(view))
+        assert args[-3:] == ["-o", "model.png", "model.scad"]
+        assert f"--camera={render.VIEWS[view]}" in args and "--render" in args
+    with pytest.raises(RenderError, match="no view 'under'"):
+        render.preview("cube(1);", tmp_path / "x.png", "under")
+
+
+def test_refused_code_is_never_previewed(tmp_path):
+    r = render.preview('import("/etc/passwd");', tmp_path / "x.png")
+    assert r.refused and not (tmp_path / "x.png").exists()
+
+
+@needs_openscad
+@pytest.mark.parametrize("view", sorted(render.VIEWS))
+def test_each_view_renders_a_png(tmp_path, view):
+    out = tmp_path / f"{view}.png"
+    tray = "difference() { cube([60, 40, 20]); translate([3, 3, 3]) cube([54, 34, 20]); }"
+    r = render.preview(tray, out, view)
+    assert r.ok, r.errors
+    assert out.read_bytes()[:8] == b"\x89PNG\r\n\x1a\n" and out.stat().st_size > 2000
