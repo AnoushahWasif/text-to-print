@@ -27,7 +27,12 @@ class Printer:
     nozzle: float = 0.4  # mm
     min_wall: float = 0.8  # mm
     max_overhang: float = 45.0  # degrees from vertical
+    max_overhang_area: float = 100.0  # mm² of overhang tolerated (short bridges, hole tops)
     min_contact: float = 20.0  # mm² of flat area on the bed
+    # share of the sampled surface allowed under min_wall: a sharp edge is thin right at the
+    # edge (about 1% on a 60° wedge), while real thin walls cover far more (56% on a tray with
+    # 0.5 mm walls, 95% on a 0.5 mm plate)
+    max_thin: float = 0.05
 
 
 @dataclass(frozen=True)
@@ -117,6 +122,60 @@ def fits(mesh: trimesh.Trimesh, printer: Printer) -> Check:
     return Check("fits", False, f"{dims} mm: too big ({', '.join(over)} mm)", float(max(size)))
 
 
+def overhangs(mesh: trimesh.Trimesh, printer: Printer) -> Check:
+    """Downward-facing area steeper than the limit, not counting the bottom on the bed."""
+    # a face tilted t degrees from vertical, facing down, has normal z = -sin(t)
+    steep = mesh.face_normals[:, 2] < -np.sin(np.radians(printer.max_overhang))
+    z0 = mesh.bounds[0][2]
+    on_bed_faces = np.all(mesh.vertices[mesh.faces][:, :, 2] <= z0 + ON_BED, axis=1)
+    area = float(mesh.area_faces[steep & ~on_bed_faces].sum())
+    limit = f"over {printer.max_overhang:g}° from vertical"
+    if area <= printer.max_overhang_area:
+        return Check("overhangs", True, f"{area:.0f} mm² {limit}", area)
+    return Check(
+        "overhangs", False,
+        f"{area:.0f} mm² {limit} (at most {printer.max_overhang_area:g}): it needs supports",
+        area,
+    )  # fmt: skip
+
+
+def thickness(mesh: trimesh.Trimesh, samples: int = 2000, seed: int = 7) -> np.ndarray:
+    """Local wall thickness at points spread over the surface: the distance from each point,
+    straight inwards, to the other side. NaN where a ray finds nothing (an open mesh)."""
+    points, faces = trimesh.sample.sample_surface(mesh, samples, seed=seed)
+    inward = -mesh.face_normals[faces]
+    start = points + inward * 1e-4  # just inside, so the ray doesn't hit its own face
+    hits, rays, _ = mesh.ray.intersects_location(start, inward, multiple_hits=False)
+    out = np.full(len(points), np.nan)
+    out[rays] = np.linalg.norm(hits - start[rays], axis=1) + 1e-4
+    return out
+
+
+def walls(mesh: trimesh.Trimesh, printer: Printer, samples: int = 2000) -> Check:
+    t = thickness(mesh, samples)
+    measured = t[~np.isnan(t)]
+    if len(measured) == 0:
+        return Check("walls", False, "no wall could be measured (is the mesh closed?)")
+    thinnest = float(measured.min())
+    share = float(np.mean(measured < printer.min_wall))
+    if share <= printer.max_thin:
+        return Check("walls", True, f"thinnest {thinnest:.2f} mm", thinnest)
+    return Check(
+        "walls", False,
+        f"{share:.0%} of the surface is on walls under {printer.min_wall:g} mm "
+        f"(thinnest {thinnest:.2f} mm): too thin to print well",
+        thinnest,
+    )  # fmt: skip
+
+
 def basic(mesh: trimesh.Trimesh, printer: Printer = Printer()) -> list[Check]:
     return [closed(mesh), oriented(mesh), one_body(mesh), on_bed(mesh, printer),
             fits(mesh, printer)]  # fmt: skip
+
+
+def run(mesh: trimesh.Trimesh, printer: Printer = Printer()) -> list[Check]:
+    """Every check. Overhangs and walls need a closed, outward-facing mesh to mean anything."""
+    found = basic(mesh, printer)
+    if found[0].passed and found[1].passed:
+        found += [overhangs(mesh, printer), walls(mesh, printer)]
+    return found
