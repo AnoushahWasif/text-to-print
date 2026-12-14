@@ -138,3 +138,84 @@ def test_checks_on_real_openscad_output(tmp_path, code, failing):
     assert render.render(code, out).ok
     found = checks.basic(checks.load(out))
     assert {c.name for c in found if not c.passed} == failing
+
+
+PARTS = {
+    "block": "cube([20, 20, 10]);",
+    "plate": "cube([20, 20, 0.5]);",
+    "thin tray": "difference() { cube([40, 30, 15]); "
+    "translate([0.5, 0.5, 2]) cube([39, 29, 20]); }",
+    "tray": "difference() { cube([40, 30, 15]); translate([2, 2, 2]) cube([36, 26, 20]); }",
+    "mushroom": "cylinder(h = 20, r = 4, $fn = 48); "
+    "translate([0, 0, 20]) cylinder(h = 4, r = 15, $fn = 96);",
+    "slope 40": "rotate([90, 0, 0]) linear_extrude(20) "
+    "polygon([[0, 0], [30, 0], [30 + 20 * tan(40), 20], [0, 20]]);",
+    "slope 60": "rotate([90, 0, 0]) linear_extrude(20) "
+    "polygon([[0, 0], [30, 0], [30 + 20 * tan(60), 20], [0, 20]]);",
+    "hole": "difference() { cube([40, 20, 20]); "
+    "translate([-1, 10, 10]) rotate([0, 90, 0]) cylinder(h = 42, r = 4, $fn = 48); }",
+}
+
+
+@pytest.fixture(scope="module")
+def rendered(tmp_path_factory):
+    folder = tmp_path_factory.mktemp("parts")
+    out = {}
+    for name, code in PARTS.items():
+        path = folder / f"{name}.stl"
+        assert render.render(code, path).ok, name
+        out[name] = {c.name: c for c in checks.run(checks.load(path))}
+    return out
+
+
+@needs_openscad
+@pytest.mark.parametrize(
+    ("part", "overhang_ok", "walls_ok"),
+    [
+        ("block", True, True),
+        ("plate", True, False),  # 0.5 mm, under the 0.8 mm minimum
+        ("thin tray", True, False),  # 0.5 mm walls
+        ("tray", True, True),  # 2 mm walls
+        ("mushroom", False, True),  # a flat cap over a thin stem
+        ("slope 40", True, True),  # 40° from vertical: no supports
+        ("slope 60", False, True),  # 60°: needs supports; its sharp edge isn't a thin wall
+        # a known false alarm: the top of an 8 mm horizontal hole counts as overhang, though
+        # small holes usually print without supports
+        ("hole", False, True),
+    ],
+)
+def test_overhang_and_wall_verdicts(rendered, part, overhang_ok, walls_ok):
+    found = rendered[part]
+    assert found["overhangs"].passed is overhang_ok, found["overhangs"].detail
+    assert found["walls"].passed is walls_ok, found["walls"].detail
+
+
+@needs_openscad
+def test_the_numbers_behind_the_verdicts(rendered):
+    assert rendered["block"]["walls"].value == pytest.approx(10.0, abs=0.01)
+    assert rendered["tray"]["walls"].value == pytest.approx(2.0, abs=0.01)
+    assert rendered["plate"]["walls"].value == pytest.approx(0.5, abs=0.01)
+    assert rendered["block"]["overhangs"].value == 0.0  # its bottom is on the bed
+    assert rendered["slope 60"]["overhangs"].value == pytest.approx(800.0, rel=0.01)
+    assert rendered["hole"]["overhangs"].value == pytest.approx(251.0, rel=0.02)
+
+
+def test_open_or_inside_out_meshes_skip_overhangs_and_walls():
+    m = box()
+    m.update_faces(np.arange(len(m.faces)) != 0)
+    assert [c.name for c in checks.run(m)] == [c.name for c in checks.basic(m)]
+    assert [c.name for c in checks.run(box())][-2:] == ["overhangs", "walls"]
+
+
+def test_thickness_is_the_distance_to_the_other_side():
+    t = checks.thickness(box(20, 20, 3), samples=500)
+    assert np.nanmin(t) == pytest.approx(3.0, abs=0.01)
+    assert not np.isnan(t).any()
+
+
+def test_overhang_limits_follow_the_printer_settings():
+    # two overlapping boxes, not merged: the cap's whole 30 x 30 underside faces down
+    m = trimesh.util.concatenate([box(4, 4, 10), box(30, 30, 2, at=(-13, -13, 10))])
+    strict = checks.overhangs(m, Printer(max_overhang_area=100.0))
+    loose = checks.overhangs(m, Printer(max_overhang_area=1000.0))
+    assert strict.value == pytest.approx(900) and not strict.passed and loose.passed

@@ -20,7 +20,7 @@ def cmd_tools_get(args: argparse.Namespace) -> int:
 
 def cmd_check(args: argparse.Namespace) -> int:
     printer = checks.Printer(bed=tuple(args.bed), min_contact=args.min_contact)
-    found = checks.basic(checks.load(Path(args.stl)), printer)
+    found = checks.run(checks.load(Path(args.stl)), printer)
     for c in found:
         print(f"{'pass' if c.passed else 'FAIL'}  {c.name:<11} {c.detail}")
     failed = sum(not c.passed for c in found)

@@ -45,7 +45,7 @@ def test_check_prints_each_check_and_exits_by_result(tmp_path, capsys):
     assert cli.main(["check", str(good)]) == 0
     out, err = capsys.readouterr()
     assert out.splitlines()[0].startswith("pass  closed")
-    assert "5 of 5 checks passed" in err
+    assert "7 of 7 checks passed" in err
 
     assert cli.main(["check", str(good), "--bed", "10", "10", "10"]) == 1
     out, _ = capsys.readouterr()
