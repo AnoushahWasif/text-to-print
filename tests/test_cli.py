@@ -33,3 +33,27 @@ def test_tools_get_failure_is_one_line(capsys, monkeypatch):
     assert cli.main(["tools", "get"]) == 2
     err = capsys.readouterr().err
     assert err.endswith("t2p: OpenSCAD.zip: SHA-256 doesn't match the pin\n")
+
+
+def test_check_prints_each_check_and_exits_by_result(tmp_path, capsys):
+    import trimesh
+
+    good = tmp_path / "box.stl"
+    m = trimesh.creation.box(extents=(20, 20, 10))
+    m.apply_translation([10, 10, 5])
+    m.export(good)
+    assert cli.main(["check", str(good)]) == 0
+    out, err = capsys.readouterr()
+    assert out.splitlines()[0].startswith("pass  closed")
+    assert "5 of 5 checks passed" in err
+
+    assert cli.main(["check", str(good), "--bed", "10", "10", "10"]) == 1
+    out, _ = capsys.readouterr()
+    assert "FAIL  fits" in out and "too big" in out
+
+
+def test_check_of_a_broken_file_is_one_line(tmp_path, capsys):
+    bad = tmp_path / "bad.stl"
+    bad.write_bytes(b"\0" * 80 + (10**6).to_bytes(4, "little"))
+    assert cli.main(["check", str(bad)]) == 2
+    assert capsys.readouterr().err.startswith("t2p: bad.stl: says 1000000 triangles")
