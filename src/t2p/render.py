@@ -55,10 +55,27 @@ def _env() -> dict[str, str]:
     return env
 
 
-def command(exe: Path) -> list[str]:
-    # names relative to the empty working folder; nothing from the model is an argument
-    return [str(exe), "--backend=manifold", "--export-format=binstl", "-o", "model.stl",
-            "model.scad"]  # fmt: skip
+# Preview cameras: rotation x, y, z in degrees; --viewall picks the distance
+VIEWS = {
+    "iso": "0,0,0,55,0,25,0",
+    "front": "0,0,0,90,0,0,0",
+    "side": "0,0,0,90,0,90,0",
+    "top": "0,0,0,0,0,0,0",
+}
+STL = ("model.stl", ("--export-format=binstl",))
+
+
+def png(view: str) -> tuple[str, tuple[str, ...]]:
+    return ("model.png", ("--render", "--imgsize=800,600", f"--camera={VIEWS[view]}",
+                          "--viewall", "--autocenter", "--projection=p",
+                          "--colorscheme=Tomorrow"))  # fmt: skip
+
+
+def command(exe: Path, output: tuple[str, tuple[str, ...]] = STL) -> list[str]:
+    # every argument is fixed here; names are relative to the empty working folder, and
+    # nothing from the model is an argument
+    name, extra = output
+    return [str(exe), "--backend=manifold", *extra, "-o", name, "model.scad"]
 
 
 def _tree_mb(p: psutil.Process) -> float:
@@ -115,6 +132,16 @@ def render(
     return _run(code, out, timeout, memory_mb, max_stl, exe)
 
 
+def preview(code: str, out: Path, view: str = "iso", timeout: float = TIMEOUT) -> Result:
+    """A PNG of the part from one of VIEWS, through the same check and sandbox."""
+    if view not in VIEWS:
+        raise RenderError(f"no view {view!r}; one of {sorted(VIEWS)}")
+    problems = scadcheck.check(code)
+    if problems:
+        return Result(False, None, 0.0, 0.0, [f"refused: {p}" for p in problems], refused=True)
+    return _run(code, out, timeout, output=png(view))
+
+
 def _run(
     code: str,
     out: Path,
@@ -122,6 +149,7 @@ def _run(
     memory_mb: float = MEMORY_MB,
     max_stl: int = MAX_STL,
     exe: Path | None = None,
+    output: tuple[str, tuple[str, ...]] = STL,
 ) -> Result:
     """Render without the code check. Only tests call this, to prove what the check stops."""
     if len(code) > MAX_CODE:
@@ -134,12 +162,12 @@ def _run(
     with tempfile.TemporaryDirectory(prefix="t2p-render-", ignore_cleanup_errors=True) as tmp:
         folder = Path(tmp)
         (folder / "model.scad").write_text(code, encoding="utf-8")
-        stl = folder / "model.stl"
+        stl = folder / output[0]  # the file OpenSCAD writes: an STL or a PNG
         log = folder / "openscad.log"
         peak, stopped = 0.0, None
         with log.open("wb") as sink:
             proc = subprocess.Popen(
-                command(exe), cwd=folder, env=_env(), stdin=subprocess.DEVNULL,
+                command(exe, output), cwd=folder, env=_env(), stdin=subprocess.DEVNULL,
                 stdout=sink, stderr=subprocess.STDOUT,
             )  # fmt: skip
             watch = psutil.Process(proc.pid)
