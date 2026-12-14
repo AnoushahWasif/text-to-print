@@ -20,7 +20,11 @@ jobs:
       - run: uv sync --frozen
       - run: uv run ruff check .
       - run: uv run ruff format --check .
+      # the same pinned OpenSCAD as on the laptop (Linux AppImage), checked by SHA-256
+      - run: uv run t2p tools get
       - run: uv run pytest
+        env:
+          T2P_REQUIRE_OPENSCAD: "1"
 
   audit:
     runs-on: ubuntu-latest
