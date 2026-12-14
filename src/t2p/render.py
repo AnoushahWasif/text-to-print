@@ -136,13 +136,16 @@ def render(
                     break
                 time.sleep(POLL)
         seconds = round(time.monotonic() - started, 2)
-        errors, warnings = messages(log.read_text("utf-8", errors="replace"))
+        output = log.read_text("utf-8", errors="replace")
+        errors, warnings = messages(output)
         if stopped:
             limit = {"time": f"{timeout:g} s", "memory": f"{memory_mb:g} MB",
                      "size": f"{max_stl} bytes"}[stopped]  # fmt: skip
             errors.insert(0, f"render stopped: over the {stopped} limit ({limit})")
         elif proc.returncode != 0 and not errors:
-            errors.append(f"OpenSCAD exited with code {proc.returncode}")
+            # no ERROR line: OpenSCAD itself didn't start properly, so say what it printed
+            last = (output.strip().splitlines() or ["no output"])[-1].strip()[:300]
+            errors.append(f"OpenSCAD exited with code {proc.returncode}: {last}")
         if stl.is_file() and stl.stat().st_size > max_stl and not stopped:
             stopped = "size"
             errors.insert(0, f"render stopped: over the size limit ({max_stl} bytes)")
