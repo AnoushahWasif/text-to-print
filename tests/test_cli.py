@@ -72,6 +72,7 @@ def test_make_runs_the_loop_and_reports(tmp_path, capsys, monkeypatch):
     o, err = capsys.readouterr()
     assert o.startswith(f"{out / 'part.stl'}: passed every check (round 1)")
     assert "round 1: pass" in err and asked == ["qwen2.5-coder:3b"]
+    assert f"report {out / 'report.html'}" in err and (out / "report.html").is_file()
 
 
 def test_make_wont_write_into_a_full_folder(tmp_path, capsys, monkeypatch):
