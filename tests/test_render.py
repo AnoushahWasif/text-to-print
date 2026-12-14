@@ -1,26 +1,11 @@
-import os
-import struct
-
 import psutil
 import pytest
+from openscad import needs_openscad, triangles
 
-from t2p import render, tools
+from t2p import render
 from t2p.render import RenderError
 
-EXE = tools.executable()
-# CI sets T2P_REQUIRE_OPENSCAD so a missing OpenSCAD fails there instead of skipping
-needs_openscad = pytest.mark.skipif(
-    EXE is None and not os.environ.get("T2P_REQUIRE_OPENSCAD"),
-    reason="run `t2p tools get` first",
-)
 HEAVY = "$fn = 256; for (i = [0:200]) translate([i * 3, 0, 0]) sphere(1);"
-
-
-def triangles(stl) -> int:
-    data = stl.read_bytes()
-    (count,) = struct.unpack("<I", data[80:84])
-    assert len(data) == 84 + 50 * count  # a well-formed binary STL
-    return count
 
 
 def openscad_processes() -> set[int]:
@@ -96,7 +81,8 @@ def test_a_relative_import_finds_nothing_in_the_sandbox(tmp_path, monkeypatch):
     # a file the code names, sitting in the folder the command is started from
     monkeypatch.chdir(tmp_path)
     (tmp_path / "secret.stl").write_text("solid secret\nendsolid secret\n")
-    r = render.render('import("secret.stl");', tmp_path / "out.stl")
+    # the sandbox on its own: render() would refuse this before OpenSCAD runs
+    r = render._run('import("secret.stl");', tmp_path / "out.stl")
     assert not r.ok
     assert any("Can't open import file" in w for w in r.warnings)
 
