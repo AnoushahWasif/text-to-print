@@ -73,19 +73,16 @@ The description is the user's own, but the OpenSCAD comes from a model and is tr
 2. **A portable OpenSCAD, pinned by hash**, run as a separate program (GPL-2.0, not shipped). The exact version is chosen on day 2. A development snapshot with the Manifold backend renders far faster than the 2021.01 stable release, but that has to be measured, not assumed. CI installs OpenSCAD from the Ubuntu archive; the version difference is recorded in each run log.
 3. **trimesh (MIT) for mesh checks.** Overhangs come from face normals against the build direction (45° by default). Wall thickness comes from rays cast inward from sample points on the surface. A floating part shows up as a second body, or a lowest point above the bed. All thresholds (nozzle 0.4 mm, minimum wall 0.8 mm, bed 220 × 220 × 250 mm) are settings, with defaults for a common printer.
 4. **The model answers with JSON**: `{"code": "...", "parameters": {"width": 80, ...}, "notes": "..."}`. Top-level parameters are kept separate so a person can change a size and re-render without asking the model again.
-5. **Model: local by default, through Ollama**, a code model chosen on day 5. Claude as an option behind `--llm claude`, cost shown first, with a token cap. Both need her decision before anything is run (see open questions).
+5. **Model: local, through Ollama**, with a code model chosen on day 6 by trying two or three on the dev set. Claude as an option behind `--llm claude`, cost shown first, with a token cap; no paid run without her OK.
 6. **The fix loop is bounded and measured.** At most 3 rounds; stop early if a round passes or doesn't reduce the problems. The report shows every round.
 7. **Report as a static HTML page** with preview PNGs rendered by OpenSCAD from four angles. No 3D viewer in v1, which avoids shipping three.js; that may come later.
 8. **No cloud and no AWS in v1.** Everything runs on the laptop; CI runs the tests on hand-made models and a stand-in model.
 
-## Open questions for her
+## Her answers (14 Dec 2026)
 
-1. **OpenSCAD on the laptop:** OK to download a portable OpenSCAD build (about 30 to 60 MB) into the gitignored `.tools/`, checked by SHA-256, like the portable ffmpeg? Nothing installed system-wide.
-2. **Which model:**
-   - Ollama is no longer on the laptop, and installing it plus a code model (a few GB) needs her OK.
-   - Claude would cost cents per object, and an evaluation run of 30 objects × up to 4 calls about a dollar. The estimate is shown before every run either way.
-   - Until one is chosen, days 2 to 4 (render, checks) and the fix loop's logic can be built and tested with hand-written OpenSCAD and a stand-in model.
-3. **Printer settings:** defaults are a common 220 × 220 mm bed and a 0.4 mm nozzle. If she has a specific printer in mind, its numbers can be the defaults instead.
+1. **OpenSCAD:** yes to a portable build in the gitignored `.tools/`, checked by SHA-256. Nothing installed system-wide.
+2. **Model:** install Ollama with a local code model. Claude stays an option in the code, but no paid run without asking.
+3. **Printer:** keep the defaults (220 × 220 × 250 mm bed, 0.4 mm nozzle, 0.8 mm minimum wall, 45° overhangs). All of them are settings.
 
 ## Plan (about 10 days)
 
@@ -99,7 +96,7 @@ The description is the user's own, but the OpenSCAD comes from a model and is tr
 | 6 | Prompt, answer schema, model client (stand-in in tests); injection tests |
 | 7 | Fix loop: feedback from checks, round cap, stop rules; run log |
 | 8 | Report page; parameters editable and re-rendered without the model |
-| 9 | Evaluation set (written first, dev/test split) and numbers, with whichever model she approves |
+| 9 | Evaluation set (written first, dev/test split) and numbers with the local model |
 | 10 | README, demo, limitations |
 
 ## Limitations known before starting
