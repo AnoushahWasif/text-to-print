@@ -20,7 +20,13 @@ jobs:
       - run: uv sync --frozen
       - run: uv run ruff check .
       - run: uv run ruff format --check .
+      # OpenSCAD links against OpenGL even when only exporting STL
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libegl1 libgl1 libopengl0 libglu1-mesa
+      # the same pinned OpenSCAD as on the laptop (Linux AppImage), checked by SHA-256
+      - run: uv run t2p tools get
       - run: uv run pytest
+        env:
+          T2P_REQUIRE_OPENSCAD: "1"
 
   audit:
     runs-on: ubuntu-latest

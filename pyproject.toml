@@ -5,7 +5,9 @@ description = "Describe an object, get a printable 3D model: LLM-written OpenSCA
 readme = "README.md"
 license = "MIT"
 requires-python = ">=3.12"
-dependencies = []
+dependencies = [
+    "psutil>=6",
+]
 
 [project.scripts]
 t2p = "t2p.cli:main"
