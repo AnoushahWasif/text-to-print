@@ -1,0 +1,152 @@
+"""Run OpenSCAD on untrusted code and get an STL, inside limits.
+
+The code comes from a language model, so it is treated as hostile. OpenSCAD runs as a child
+process with an argument list (never a shell) in an empty temporary folder, with no library
+path, so a relative import or include finds nothing. The process is watched: it is killed when
+it runs out of time, uses too much memory, or writes too big a file. The code check
+(scadcheck.py) refuses file access before this runs; this is the second layer, not the only one.
+"""
+
+import contextlib
+import os
+import re
+import shutil
+import subprocess
+import tempfile
+import time
+from dataclasses import dataclass, field
+from pathlib import Path
+
+import psutil
+
+from t2p import tools
+
+TIMEOUT = 60.0  # seconds
+MEMORY_MB = 2048
+MAX_STL = 200 * 1024 * 1024  # bytes
+MAX_CODE = 200_000  # characters
+MAX_LINES = 20  # OpenSCAD messages kept
+POLL = 0.1  # seconds
+# OpenSCAD's messages start with these words; anything else is progress chatter
+MESSAGE = re.compile(r"^(ERROR|WARNING|TRACE|DEPRECATED):\s*(.*)$")
+
+
+class RenderError(RuntimeError):
+    pass
+
+
+@dataclass
+class Result:
+    ok: bool
+    stl: Path | None
+    seconds: float
+    peak_mb: float
+    errors: list[str] = field(default_factory=list)
+    warnings: list[str] = field(default_factory=list)
+    stopped: str | None = None  # "time", "memory" or "size" when the render was killed
+
+
+def _env() -> dict[str, str]:
+    env = {k: v for k, v in os.environ.items() if k.upper() not in {"OPENSCADPATH"}}
+    if os.name != "nt":
+        # GitHub's runners have no FUSE; the AppImage unpacks itself instead
+        env["APPIMAGE_EXTRACT_AND_RUN"] = "1"
+    return env
+
+
+def command(exe: Path) -> list[str]:
+    # names relative to the empty working folder; nothing from the model is an argument
+    return [str(exe), "--backend=manifold", "--export-format=binstl", "-o", "model.stl",
+            "model.scad"]  # fmt: skip
+
+
+def _tree_mb(p: psutil.Process) -> float:
+    total = 0
+    try:
+        procs = [p, *p.children(recursive=True)]
+    except psutil.Error:
+        return 0.0
+    for q in procs:
+        with contextlib.suppress(psutil.Error):  # it may have just exited
+            total += q.memory_info().rss
+    return total / 1e6
+
+
+def _kill(p: psutil.Process) -> None:
+    try:
+        procs = [*p.children(recursive=True), p]
+    except psutil.Error:
+        procs = [p]
+    for q in procs:
+        with contextlib.suppress(psutil.Error):
+            q.kill()
+    psutil.wait_procs(procs, timeout=5)
+
+
+def messages(text: str) -> tuple[list[str], list[str]]:
+    errors, warnings = [], []
+    for line in text.splitlines():
+        m = MESSAGE.match(line.strip())
+        if not m:
+            continue
+        msg = m.group(2).strip()[:300]
+        (errors if m.group(1) == "ERROR" else warnings).append(msg)
+    return errors[:MAX_LINES], warnings[:MAX_LINES]
+
+
+def render(
+    code: str,
+    out: Path,
+    timeout: float = TIMEOUT,
+    memory_mb: float = MEMORY_MB,
+    max_stl: int = MAX_STL,
+    exe: Path | None = None,
+) -> Result:
+    """Render code to out (binary STL). out is written only when the render succeeds."""
+    if len(code) > MAX_CODE:
+        raise RenderError(f"code is longer than {MAX_CODE} characters")
+    exe = exe or tools.executable()
+    if exe is None:
+        raise RenderError("OpenSCAD isn't downloaded yet; run: t2p tools get")
+
+    started = time.monotonic()
+    with tempfile.TemporaryDirectory(prefix="t2p-render-", ignore_cleanup_errors=True) as tmp:
+        folder = Path(tmp)
+        (folder / "model.scad").write_text(code, encoding="utf-8")
+        stl = folder / "model.stl"
+        log = folder / "openscad.log"
+        peak, stopped = 0.0, None
+        with log.open("wb") as sink:
+            proc = subprocess.Popen(
+                command(exe), cwd=folder, env=_env(), stdin=subprocess.DEVNULL,
+                stdout=sink, stderr=subprocess.STDOUT,
+            )  # fmt: skip
+            watch = psutil.Process(proc.pid)
+            while proc.poll() is None:
+                peak = max(peak, _tree_mb(watch))
+                if time.monotonic() - started > timeout:
+                    stopped = "time"
+                elif peak > memory_mb:
+                    stopped = "memory"
+                elif stl.is_file() and stl.stat().st_size > max_stl:
+                    stopped = "size"
+                if stopped:
+                    _kill(watch)
+                    proc.wait()
+                    break
+                time.sleep(POLL)
+        seconds = round(time.monotonic() - started, 2)
+        errors, warnings = messages(log.read_text("utf-8", errors="replace"))
+        if stopped:
+            limit = {"time": f"{timeout:g} s", "memory": f"{memory_mb:g} MB",
+                     "size": f"{max_stl} bytes"}[stopped]  # fmt: skip
+            errors.insert(0, f"render stopped: over the {stopped} limit ({limit})")
+        elif proc.returncode != 0 and not errors:
+            errors.append(f"OpenSCAD exited with code {proc.returncode}")
+        if stl.is_file() and stl.stat().st_size > max_stl and not stopped:
+            stopped = "size"
+            errors.insert(0, f"render stopped: over the size limit ({max_stl} bytes)")
+        ok = not stopped and proc.returncode == 0 and stl.is_file() and not errors
+        if ok:
+            shutil.move(stl, out)
+        return Result(ok, out if ok else None, seconds, round(peak, 1), errors, warnings, stopped)
