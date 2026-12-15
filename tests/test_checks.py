@@ -219,3 +219,22 @@ def test_overhang_limits_follow_the_printer_settings():
     strict = checks.overhangs(m, Printer(max_overhang_area=100.0))
     loose = checks.overhangs(m, Printer(max_overhang_area=1000.0))
     assert strict.value == pytest.approx(900) and not strict.passed and loose.passed
+
+
+def test_a_sealed_hollow_is_named_as_one_not_as_a_floating_part():
+    # the model's "open box": the inner cut stops below the top, so the box is sealed
+    outer = box(44, 34, 19)
+    inner = box(40, 30, 15, at=(2, 2, 2))
+    inner.invert()  # the hollow's surface faces inwards, as in a real render
+    c = result(trimesh.util.concatenate([outer, inner]), "one body")
+    assert not c.passed and "sealed empty space inside (18000 mm³)" in c.detail
+    assert "floating" not in c.detail
+
+
+@needs_openscad
+def test_the_models_sealed_box_from_openscad(tmp_path):
+    code = "difference() { cube([44, 34, 19]); translate([2, 2, 2]) cube([40, 30, 15]); }"
+    out = tmp_path / "box.stl"
+    assert render.render(code, out).ok
+    c = next(c for c in checks.run(checks.load(out)) if c.name == "one body")
+    assert "sealed empty space" in c.detail
