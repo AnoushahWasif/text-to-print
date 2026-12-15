@@ -1,4 +1,4 @@
-"""Run the whole loop for each model on the dev descriptions and compare.
+"""Run the whole loop for each model on the dev or test descriptions and compare.
 
     uv run python bench/models.py                         # writes reports/models-dev.json
     uv run python bench/models.py --models qwen2.5-coder:3b --limit 3
@@ -17,7 +17,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
-from t2p import llm, loop  # noqa: E402
+from t2p import llm, loop, report  # noqa: E402
 
 DEFAULT_MODELS = ["qwen2.5-coder:3b", "qwen2.5-coder:7b"]
 
@@ -26,11 +26,13 @@ def share(n: int, total: int) -> float:
     return round(n / total, 3) if total else 0.0
 
 
-def run_model(model: str, descriptions: list[str], folder: Path) -> dict:
+def run_model(model: str, descriptions: list[str], folder: Path, reports: bool = False) -> dict:
     rows = []
     for i, text in enumerate(descriptions):
         started = time.monotonic()
         o = loop.make(text, lambda p, m=model: llm.ask(p, m), folder / f"{i:02d}", model=model)
+        if reports:
+            report.write(folder / f"{i:02d}", text)
         first = o.rounds[0]
         best = next(r for r in o.rounds if r.number == o.best)
         rows.append({
@@ -70,16 +72,22 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--models", nargs="+", default=DEFAULT_MODELS)
     parser.add_argument("--limit", type=int, default=None, help="only the first N descriptions")
+    parser.add_argument("--split", choices=["dev", "test"], default="dev",
+                        help="test is scored once, at the end")  # fmt: skip
+    parser.add_argument("--reports", action="store_true", help="also write each report.html")
     args = parser.parse_args()
-    dev = json.loads((ROOT / "eval" / "descriptions.json").read_text("utf-8"))["dev"]
-    dev = dev[: args.limit] if args.limit else dev
-    results = [run_model(m, dev, ROOT / "work" / "eval" / m.replace(":", "-")) for m in args.models]
+    texts = json.loads((ROOT / "eval" / "descriptions.json").read_text("utf-8"))[args.split]
+    texts = texts[: args.limit] if args.limit else texts
+    results = [
+        run_model(m, texts, ROOT / "work" / "eval" / args.split / m.replace(":", "-"), args.reports)
+        for m in args.models
+    ]
     report = {
-        "split": "dev",
+        "split": args.split,
         "note": "Ollama on this laptop's CPU, temperature 0; up to 3 fix rounds per description",
         "results": results,
     }
-    out = ROOT / "reports" / "models-dev.json"
+    out = ROOT / "reports" / f"models-{args.split}.json"
     out.parent.mkdir(exist_ok=True)
     out.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8", newline="\n")
     print(f"wrote {out.relative_to(ROOT)}")
