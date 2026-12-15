@@ -1,0 +1,37 @@
+{
+  "note": "Written on 15 Dec 2026 before any model was run. dev is for choices (which model, prompt changes); test is scored once at the end.",
+  "dev": [
+    "an open box 40 x 30 x 15 mm with 2 mm walls",
+    "a desk tray 120 x 80 mm, 20 mm tall, with three equal compartments",
+    "a round coaster 90 mm across and 4 mm thick with a 1 mm raised rim",
+    "a phone stand that holds a phone at about 60 degrees, 70 mm wide",
+    "a wall hook with a flat back plate and two 4 mm screw holes",
+    "a cable clip that snaps onto the edge of a 20 mm thick desk and holds a 6 mm cable",
+    "a pencil cup 70 mm across and 100 mm tall with 2 mm walls",
+    "a hexagonal pen holder 80 mm tall with 3 mm walls",
+    "a spacer: a cylinder 20 mm across and 10 mm tall with an 8 mm hole through it",
+    "a small box 50 x 50 x 30 mm with a separate lid that sits on top",
+    "a door wedge 120 mm long, 40 mm wide, rising from 5 mm to 25 mm",
+    "a headphone holder that clamps onto a 25 mm desk edge"
+  ],
+  "test": [
+    "a soap dish 100 x 70 mm with drainage slots in the bottom",
+    "a bracket shaped like an L with 40 mm arms, 20 mm wide and 4 mm thick, with a screw hole in each arm",
+    "a plant pot 80 mm across with a drainage hole and a saucer",
+    "a business card holder that holds cards upright, 95 mm wide",
+    "a knob 30 mm across that fits a 6 mm D-shaped shaft",
+    "a key tag 50 x 25 x 3 mm with a 5 mm ring hole",
+    "a shelf support peg with a 5 mm pin and a 12 mm flat top",
+    "a drawer divider 200 mm long, 60 mm tall, 2 mm thick, with feet so it stands up",
+    "a stackable storage tray 100 x 100 x 25 mm that nests on another one",
+    "a hinge made of two leaves and a pin, printed in place",
+    "a funnel with an 80 mm top and a 10 mm spout",
+    "a tablet stand that folds flat",
+    "a bottle opener with a 25 mm slot",
+    "a toothbrush holder with four 14 mm holes",
+    "a corner protector for a 20 mm thick table top",
+    "a raised name sign 120 x 40 mm with the letters T2P on it",
+    "a gear with 20 teeth, 40 mm across and 8 mm thick, with a 5 mm bore",
+    "a dice tower 80 mm tall that tumbles a die through baffles"
+  ]
+}
