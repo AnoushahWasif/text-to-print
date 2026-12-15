@@ -16,8 +16,11 @@ from collections.abc import Mapping
 from urllib.parse import urlsplit
 
 DEFAULT_HOST = "http://127.0.0.1:11434"
-DEFAULT_MODEL = "qwen2.5-coder:7b"  # chosen on day 6
+# chosen on the dev set (reports/models-dev.json): 6 of 12 passed against 4 for the 3b model,
+# at 204 s per part against 84 s
+DEFAULT_MODEL = "qwen2.5-coder:7b"
 TIMEOUT = 900.0  # seconds; a long talk on a CPU takes minutes
+MAX_TOKENS = 3000  # an OpenSCAD answer needs well under 2,000; one run went past 25 minutes
 MAX_REPLY = 1024 * 1024  # bytes of Ollama's reply, which wraps the answer
 MODEL_NAME = re.compile(r"^[a-z0-9][a-z0-9._:/-]{0,80}$")
 
@@ -82,7 +85,7 @@ def _opener() -> urllib.request.OpenerDirector:
 
 def context_size(prompt: str) -> int:
     """Ollama's default context is a few thousand tokens and it cuts longer prompts silently."""
-    need = len(prompt) // 3 + 2048  # about 3 characters a token, plus room for the answer
+    need = len(prompt) // 3 + MAX_TOKENS  # about 3 characters a token, plus room for the answer
     return min(max(4096, -(-need // 2048) * 2048), 65536)
 
 
@@ -100,7 +103,8 @@ def ask(
         "messages": [{"role": "user", "content": prompt}],
         "stream": False,
         "format": SCHEMA,
-        "options": {"temperature": 0, "num_ctx": context_size(prompt)},
+        # a cap on the answer: a model stuck repeating itself otherwise runs until the timeout
+        "options": {"temperature": 0, "num_ctx": context_size(prompt), "num_predict": MAX_TOKENS},
     }
     req = urllib.request.Request(
         f"{base}/api/chat",

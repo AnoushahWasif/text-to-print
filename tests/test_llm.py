@@ -115,12 +115,13 @@ def test_ask_sends_the_prompt_schema_and_settings(serve):
     assert sent["messages"] == [{"role": "user", "content": prompt}]
     assert sent["format"] == llm.SCHEMA
     assert sent["options"]["temperature"] == 0
+    assert sent["options"]["num_predict"] == llm.MAX_TOKENS
     assert sent["options"]["num_ctx"] >= 30_000 // 3 + 2048
 
 
 def test_context_size_grows_with_the_prompt_within_limits():
     assert llm.context_size("") == 4096
-    assert llm.context_size("x" * 60_000) == 22528
+    assert llm.context_size("x" * 60_000) == 24576
     assert llm.context_size("x" * 10**7) == 65536
 
 

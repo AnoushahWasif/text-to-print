@@ -86,13 +86,25 @@ def oriented(mesh: trimesh.Trimesh) -> Check:
 
 
 def one_body(mesh: trimesh.Trimesh) -> Check:
-    bodies = len(mesh.split(only_watertight=False))
-    if bodies == 1:
+    parts = mesh.split(only_watertight=False)
+    if len(parts) == 1:
         return Check("one body", True, "a single connected part", 1.0)
+    # a closed surface facing inwards is a sealed empty space inside a solid, not a second part;
+    # saying so matters, because "a part may be floating" sends a model the wrong way
+    hollows = [p for p in parts if p.is_watertight and p.volume < 0]
+    solids = len(parts) - len(hollows)
+    if hollows and solids == 1:
+        space = -sum(p.volume for p in hollows)
+        return Check(
+            "one body", False,
+            f"a sealed empty space inside ({space:.0f} mm³): the top closes over a hollow, so "
+            "it can't print. Leave the top open, or make that part solid",
+            float(len(parts)),
+        )  # fmt: skip
     return Check(
         "one body", False,
-        f"{bodies} separate parts: one may be floating, or they need printing apart",
-        float(bodies),
+        f"{solids} separate parts: one may be floating, or they need printing apart",
+        float(len(parts)),
     )  # fmt: skip
 
 
