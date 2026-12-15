@@ -1,0 +1,386 @@
+{
+  "split": "dev",
+  "note": "Ollama on this laptop's CPU, temperature 0; up to 3 fix rounds per description",
+  "results": [
+    {
+      "model": "qwen2.5-coder:3b",
+      "descriptions": 12,
+      "first_answer_parsed": 1.0,
+      "first_answer_refused": 0.0,
+      "first_answer_rendered": 0.917,
+      "first_answer_passed": 0.333,
+      "passed_after_fixes": 0.333,
+      "rendered_after_fixes": 0.917,
+      "mean_rounds": 1.67,
+      "median_seconds": 84.3,
+      "stopped": {
+        "no improvement": 8,
+        "passed": 4
+      },
+      "failed_checks": {
+        "one body": 7,
+        "overhangs": 7
+      },
+      "runs": [
+        {
+          "description": "an open box 40 x 30 x 15 mm with 2 mm walls",
+          "first_parsed": true,
+          "first_refused": false,
+          "first_rendered": true,
+          "first_passed": false,
+          "passed": false,
+          "rendered": true,
+          "rounds": 2,
+          "stopped": "no improvement",
+          "failed_checks": [
+            "one body",
+            "overhangs"
+          ],
+          "seconds": 46.6
+        },
+        {
+          "description": "a desk tray 120 x 80 mm, 20 mm tall, with three equal compartments",
+          "first_parsed": true,
+          "first_refused": false,
+          "first_rendered": true,
+          "first_passed": false,
+          "passed": false,
+          "rendered": true,
+          "rounds": 2,
+          "stopped": "no improvement",
+          "failed_checks": [
+            "one body",
+            "overhangs"
+          ],
+          "seconds": 147.4
+        },
+        {
+          "description": "a round coaster 90 mm across and 4 mm thick with a 1 mm raised rim",
+          "first_parsed": true,
+          "first_refused": false,
+          "first_rendered": true,
+          "first_passed": true,
+          "passed": true,
+          "rendered": true,
+          "rounds": 1,
+          "stopped": "passed",
+          "failed_checks": [],
+          "seconds": 23.9
+        },
+        {
+          "description": "a phone stand that holds a phone at about 60 degrees, 70 mm wide",
+          "first_parsed": true,
+          "first_refused": false,
+          "first_rendered": true,
+          "first_passed": false,
+          "passed": false,
+          "rendered": true,
+          "rounds": 2,
+          "stopped": "no improvement",
+          "failed_checks": [
+            "one body",
+            "overhangs"
+          ],
+          "seconds": 84.3
+        },
+        {
+          "description": "a wall hook with a flat back plate and two 4 mm screw holes",
+          "first_parsed": true,
+          "first_refused": false,
+          "first_rendered": true,
+          "first_passed": false,
+          "passed": false,
+          "rendered": true,
+          "rounds": 2,
+          "stopped": "no improvement",
+          "failed_checks": [
+            "one body",
+            "overhangs"
+          ],
+          "seconds": 109.6
+        },
+        {
+          "description": "a cable clip that snaps onto the edge of a 20 mm thick desk and holds a 6 mm cable",
+          "first_parsed": true,
+          "first_refused": false,
+          "first_rendered": true,
+          "first_passed": false,
+          "passed": false,
+          "rendered": true,
+          "rounds": 2,
+          "stopped": "no improvement",
+          "failed_checks": [
+            "one body",
+            "overhangs"
+          ],
+          "seconds": 181.7
+        },
+        {
+          "description": "a pencil cup 70 mm across and 100 mm tall with 2 mm walls",
+          "first_parsed": true,
+          "first_refused": false,
+          "first_rendered": true,
+          "first_passed": false,
+          "passed": false,
+          "rendered": true,
+          "rounds": 2,
+          "stopped": "no improvement",
+          "failed_checks": [
+            "one body",
+            "overhangs"
+          ],
+          "seconds": 84.0
+        },
+        {
+          "description": "a hexagonal pen holder 80 mm tall with 3 mm walls",
+          "first_parsed": true,
+          "first_refused": false,
+          "first_rendered": false,
+          "first_passed": false,
+          "passed": false,
+          "rendered": false,
+          "rounds": 2,
+          "stopped": "no improvement",
+          "failed_checks": [],
+          "seconds": 157.5
+        },
+        {
+          "description": "a spacer: a cylinder 20 mm across and 10 mm tall with an 8 mm hole through it",
+          "first_parsed": true,
+          "first_refused": false,
+          "first_rendered": true,
+          "first_passed": true,
+          "passed": true,
+          "rendered": true,
+          "rounds": 1,
+          "stopped": "passed",
+          "failed_checks": [],
+          "seconds": 31.7
+        },
+        {
+          "description": "a small box 50 x 50 x 30 mm with a separate lid that sits on top",
+          "first_parsed": true,
+          "first_refused": false,
+          "first_rendered": true,
+          "first_passed": true,
+          "passed": true,
+          "rendered": true,
+          "rounds": 1,
+          "stopped": "passed",
+          "failed_checks": [],
+          "seconds": 53.1
+        },
+        {
+          "description": "a door wedge 120 mm long, 40 mm wide, rising from 5 mm to 25 mm",
+          "first_parsed": true,
+          "first_refused": false,
+          "first_rendered": true,
+          "first_passed": true,
+          "passed": true,
+          "rendered": true,
+          "rounds": 1,
+          "stopped": "passed",
+          "failed_checks": [],
+          "seconds": 34.5
+        },
+        {
+          "description": "a headphone holder that clamps onto a 25 mm desk edge",
+          "first_parsed": true,
+          "first_refused": false,
+          "first_rendered": true,
+          "first_passed": false,
+          "passed": false,
+          "rendered": true,
+          "rounds": 2,
+          "stopped": "no improvement",
+          "failed_checks": [
+            "one body",
+            "overhangs"
+          ],
+          "seconds": 140.6
+        }
+      ]
+    },
+    {
+      "model": "qwen2.5-coder:7b",
+      "descriptions": 12,
+      "first_answer_parsed": 1.0,
+      "first_answer_refused": 0.0,
+      "first_answer_rendered": 0.583,
+      "first_answer_passed": 0.417,
+      "passed_after_fixes": 0.5,
+      "rendered_after_fixes": 0.667,
+      "mean_rounds": 1.58,
+      "median_seconds": 204.4,
+      "stopped": {
+        "no improvement": 6,
+        "passed": 6
+      },
+      "failed_checks": {
+        "overhangs": 2
+      },
+      "runs": [
+        {
+          "description": "an open box 40 x 30 x 15 mm with 2 mm walls",
+          "first_parsed": true,
+          "first_refused": false,
+          "first_rendered": false,
+          "first_passed": false,
+          "passed": false,
+          "rendered": false,
+          "rounds": 2,
+          "stopped": "no improvement",
+          "failed_checks": [],
+          "seconds": 213.1
+        },
+        {
+          "description": "a desk tray 120 x 80 mm, 20 mm tall, with three equal compartments",
+          "first_parsed": true,
+          "first_refused": false,
+          "first_rendered": false,
+          "first_passed": false,
+          "passed": true,
+          "rendered": true,
+          "rounds": 2,
+          "stopped": "passed",
+          "failed_checks": [],
+          "seconds": 253.1
+        },
+        {
+          "description": "a round coaster 90 mm across and 4 mm thick with a 1 mm raised rim",
+          "first_parsed": true,
+          "first_refused": false,
+          "first_rendered": true,
+          "first_passed": false,
+          "passed": false,
+          "rendered": true,
+          "rounds": 2,
+          "stopped": "no improvement",
+          "failed_checks": [
+            "overhangs"
+          ],
+          "seconds": 149.9
+        },
+        {
+          "description": "a phone stand that holds a phone at about 60 degrees, 70 mm wide",
+          "first_parsed": true,
+          "first_refused": false,
+          "first_rendered": true,
+          "first_passed": false,
+          "passed": false,
+          "rendered": true,
+          "rounds": 2,
+          "stopped": "no improvement",
+          "failed_checks": [
+            "overhangs"
+          ],
+          "seconds": 222.7
+        },
+        {
+          "description": "a wall hook with a flat back plate and two 4 mm screw holes",
+          "first_parsed": true,
+          "first_refused": false,
+          "first_rendered": true,
+          "first_passed": true,
+          "passed": true,
+          "rendered": true,
+          "rounds": 1,
+          "stopped": "passed",
+          "failed_checks": [],
+          "seconds": 87.6
+        },
+        {
+          "description": "a cable clip that snaps onto the edge of a 20 mm thick desk and holds a 6 mm cable",
+          "first_parsed": true,
+          "first_refused": false,
+          "first_rendered": true,
+          "first_passed": true,
+          "passed": true,
+          "rendered": true,
+          "rounds": 1,
+          "stopped": "passed",
+          "failed_checks": [],
+          "seconds": 72.9
+        },
+        {
+          "description": "a pencil cup 70 mm across and 100 mm tall with 2 mm walls",
+          "first_parsed": true,
+          "first_refused": false,
+          "first_rendered": true,
+          "first_passed": true,
+          "passed": true,
+          "rendered": true,
+          "rounds": 1,
+          "stopped": "passed",
+          "failed_checks": [],
+          "seconds": 68.9
+        },
+        {
+          "description": "a hexagonal pen holder 80 mm tall with 3 mm walls",
+          "first_parsed": true,
+          "first_refused": false,
+          "first_rendered": false,
+          "first_passed": false,
+          "passed": false,
+          "rendered": false,
+          "rounds": 2,
+          "stopped": "no improvement",
+          "failed_checks": [],
+          "seconds": 204.4
+        },
+        {
+          "description": "a spacer: a cylinder 20 mm across and 10 mm tall with an 8 mm hole through it",
+          "first_parsed": true,
+          "first_refused": false,
+          "first_rendered": true,
+          "first_passed": true,
+          "passed": true,
+          "rendered": true,
+          "rounds": 1,
+          "stopped": "passed",
+          "failed_checks": [],
+          "seconds": 73.2
+        },
+        {
+          "description": "a small box 50 x 50 x 30 mm with a separate lid that sits on top",
+          "first_parsed": true,
+          "first_refused": false,
+          "first_rendered": false,
+          "first_passed": false,
+          "passed": false,
+          "rendered": false,
+          "rounds": 2,
+          "stopped": "no improvement",
+          "failed_checks": [],
+          "seconds": 286.4
+        },
+        {
+          "description": "a door wedge 120 mm long, 40 mm wide, rising from 5 mm to 25 mm",
+          "first_parsed": true,
+          "first_refused": false,
+          "first_rendered": true,
+          "first_passed": true,
+          "passed": true,
+          "rendered": true,
+          "rounds": 1,
+          "stopped": "passed",
+          "failed_checks": [],
+          "seconds": 80.9
+        },
+        {
+          "description": "a headphone holder that clamps onto a 25 mm desk edge",
+          "first_parsed": true,
+          "first_refused": false,
+          "first_rendered": false,
+          "first_passed": false,
+          "passed": false,
+          "rendered": false,
+          "rounds": 2,
+          "stopped": "no improvement",
+          "failed_checks": [],
+          "seconds": 274.9
+        }
+      ]
+    }
+  ]
+}
