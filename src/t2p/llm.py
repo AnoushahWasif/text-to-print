@@ -16,7 +16,9 @@ from collections.abc import Mapping
 from urllib.parse import urlsplit
 
 DEFAULT_HOST = "http://127.0.0.1:11434"
-DEFAULT_MODEL = "qwen2.5-coder:7b"  # chosen on day 6
+# chosen on the dev set (reports/models-dev.json): 6 of 12 passed against 4 for the 3b model,
+# at 204 s per part against 84 s
+DEFAULT_MODEL = "qwen2.5-coder:7b"
 TIMEOUT = 900.0  # seconds; a long talk on a CPU takes minutes
 MAX_TOKENS = 3000  # an OpenSCAD answer needs well under 2,000; one run went past 25 minutes
 MAX_REPLY = 1024 * 1024  # bytes of Ollama's reply, which wraps the answer
