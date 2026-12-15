@@ -1,0 +1,292 @@
+{
+  "split": "test",
+  "note": "Ollama on this laptop's CPU, temperature 0; up to 3 fix rounds per description",
+  "results": [
+    {
+      "model": "qwen2.5-coder:7b",
+      "descriptions": 18,
+      "first_answer_parsed": 1.0,
+      "first_answer_refused": 0.0,
+      "first_answer_rendered": 0.944,
+      "first_answer_passed": 0.389,
+      "passed_after_fixes": 0.389,
+      "rendered_after_fixes": 0.944,
+      "mean_rounds": 1.61,
+      "median_seconds": 144.1,
+      "stopped": {
+        "no improvement": 11,
+        "passed": 7
+      },
+      "failed_checks": {
+        "one body": 9,
+        "fits": 2,
+        "overhangs": 6,
+        "walls": 1
+      },
+      "runs": [
+        {
+          "description": "a soap dish 100 x 70 mm with drainage slots in the bottom",
+          "first_parsed": true,
+          "first_refused": false,
+          "first_rendered": true,
+          "first_passed": false,
+          "passed": false,
+          "rendered": true,
+          "rounds": 2,
+          "stopped": "no improvement",
+          "failed_checks": [
+            "one body",
+            "fits",
+            "overhangs",
+            "walls"
+          ],
+          "seconds": 275.7
+        },
+        {
+          "description": "a bracket shaped like an L with 40 mm arms, 20 mm wide and 4 mm thick, with a screw hole in each arm",
+          "first_parsed": true,
+          "first_refused": false,
+          "first_rendered": true,
+          "first_passed": false,
+          "passed": false,
+          "rendered": true,
+          "rounds": 2,
+          "stopped": "no improvement",
+          "failed_checks": [
+            "one body"
+          ],
+          "seconds": 248.4
+        },
+        {
+          "description": "a plant pot 80 mm across with a drainage hole and a saucer",
+          "first_parsed": true,
+          "first_refused": false,
+          "first_rendered": true,
+          "first_passed": false,
+          "passed": false,
+          "rendered": true,
+          "rounds": 2,
+          "stopped": "no improvement",
+          "failed_checks": [
+            "one body",
+            "overhangs"
+          ],
+          "seconds": 165.1
+        },
+        {
+          "description": "a business card holder that holds cards upright, 95 mm wide",
+          "first_parsed": true,
+          "first_refused": false,
+          "first_rendered": true,
+          "first_passed": true,
+          "passed": true,
+          "rendered": true,
+          "rounds": 1,
+          "stopped": "passed",
+          "failed_checks": [],
+          "seconds": 44.6
+        },
+        {
+          "description": "a knob 30 mm across that fits a 6 mm D-shaped shaft",
+          "first_parsed": true,
+          "first_refused": false,
+          "first_rendered": true,
+          "first_passed": false,
+          "passed": false,
+          "rendered": true,
+          "rounds": 2,
+          "stopped": "no improvement",
+          "failed_checks": [
+            "one body",
+            "overhangs"
+          ],
+          "seconds": 101.5
+        },
+        {
+          "description": "a key tag 50 x 25 x 3 mm with a 5 mm ring hole",
+          "first_parsed": true,
+          "first_refused": false,
+          "first_rendered": true,
+          "first_passed": true,
+          "passed": true,
+          "rendered": true,
+          "rounds": 1,
+          "stopped": "passed",
+          "failed_checks": [],
+          "seconds": 45.8
+        },
+        {
+          "description": "a shelf support peg with a 5 mm pin and a 12 mm flat top",
+          "first_parsed": true,
+          "first_refused": false,
+          "first_rendered": true,
+          "first_passed": false,
+          "passed": false,
+          "rendered": true,
+          "rounds": 2,
+          "stopped": "no improvement",
+          "failed_checks": [
+            "one body",
+            "fits"
+          ],
+          "seconds": 144.1
+        },
+        {
+          "description": "a drawer divider 200 mm long, 60 mm tall, 2 mm thick, with feet so it stands up",
+          "first_parsed": true,
+          "first_refused": false,
+          "first_rendered": true,
+          "first_passed": false,
+          "passed": false,
+          "rendered": true,
+          "rounds": 2,
+          "stopped": "no improvement",
+          "failed_checks": [
+            "overhangs"
+          ],
+          "seconds": 100.8
+        },
+        {
+          "description": "a stackable storage tray 100 x 100 x 25 mm that nests on another one",
+          "first_parsed": true,
+          "first_refused": false,
+          "first_rendered": true,
+          "first_passed": true,
+          "passed": true,
+          "rendered": true,
+          "rounds": 1,
+          "stopped": "passed",
+          "failed_checks": [],
+          "seconds": 38.4
+        },
+        {
+          "description": "a hinge made of two leaves and a pin, printed in place",
+          "first_parsed": true,
+          "first_refused": false,
+          "first_rendered": true,
+          "first_passed": false,
+          "passed": false,
+          "rendered": true,
+          "rounds": 2,
+          "stopped": "no improvement",
+          "failed_checks": [
+            "one body"
+          ],
+          "seconds": 156.8
+        },
+        {
+          "description": "a funnel with an 80 mm top and a 10 mm spout",
+          "first_parsed": true,
+          "first_refused": false,
+          "first_rendered": true,
+          "first_passed": false,
+          "passed": false,
+          "rendered": true,
+          "rounds": 2,
+          "stopped": "no improvement",
+          "failed_checks": [
+            "one body",
+            "overhangs"
+          ],
+          "seconds": 181.4
+        },
+        {
+          "description": "a tablet stand that folds flat",
+          "first_parsed": true,
+          "first_refused": false,
+          "first_rendered": true,
+          "first_passed": false,
+          "passed": false,
+          "rendered": true,
+          "rounds": 2,
+          "stopped": "no improvement",
+          "failed_checks": [
+            "one body",
+            "overhangs"
+          ],
+          "seconds": 212.0
+        },
+        {
+          "description": "a bottle opener with a 25 mm slot",
+          "first_parsed": true,
+          "first_refused": false,
+          "first_rendered": true,
+          "first_passed": false,
+          "passed": false,
+          "rendered": true,
+          "rounds": 2,
+          "stopped": "no improvement",
+          "failed_checks": [
+            "one body"
+          ],
+          "seconds": 249.9
+        },
+        {
+          "description": "a toothbrush holder with four 14 mm holes",
+          "first_parsed": true,
+          "first_refused": false,
+          "first_rendered": true,
+          "first_passed": true,
+          "passed": true,
+          "rendered": true,
+          "rounds": 1,
+          "stopped": "passed",
+          "failed_checks": [],
+          "seconds": 109.5
+        },
+        {
+          "description": "a corner protector for a 20 mm thick table top",
+          "first_parsed": true,
+          "first_refused": false,
+          "first_rendered": true,
+          "first_passed": true,
+          "passed": true,
+          "rendered": true,
+          "rounds": 1,
+          "stopped": "passed",
+          "failed_checks": [],
+          "seconds": 71.8
+        },
+        {
+          "description": "a raised name sign 120 x 40 mm with the letters T2P on it",
+          "first_parsed": true,
+          "first_refused": false,
+          "first_rendered": true,
+          "first_passed": true,
+          "passed": true,
+          "rendered": true,
+          "rounds": 1,
+          "stopped": "passed",
+          "failed_checks": [],
+          "seconds": 119.5
+        },
+        {
+          "description": "a gear with 20 teeth, 40 mm across and 8 mm thick, with a 5 mm bore",
+          "first_parsed": true,
+          "first_refused": false,
+          "first_rendered": false,
+          "first_passed": false,
+          "passed": false,
+          "rendered": false,
+          "rounds": 2,
+          "stopped": "no improvement",
+          "failed_checks": [],
+          "seconds": 238.5
+        },
+        {
+          "description": "a dice tower 80 mm tall that tumbles a die through baffles",
+          "first_parsed": true,
+          "first_refused": false,
+          "first_rendered": true,
+          "first_passed": true,
+          "passed": true,
+          "rendered": true,
+          "rounds": 1,
+          "stopped": "passed",
+          "failed_checks": [],
+          "seconds": 111.0
+        }
+      ]
+    }
+  ]
+}
