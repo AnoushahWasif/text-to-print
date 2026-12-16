@@ -19,6 +19,7 @@ FILE_FUNCTIONS = {
 FILE_STATEMENTS = {"include", "use"}
 FONT_FILE = re.compile(r"[/\\]|\.(ttf|otf|ttc|woff2?)$", re.IGNORECASE)
 LIMITS = {"$fn": (0, 256), "$fa": (1, 360), "$fs": (0.1, math.inf)}
+EXAMPLE = {"$fn": "64", "$fa": "12", "$fs": "2"}  # shown in the refusal, so a model can copy it
 MAX_STEPS = 10_000  # elements in a literal range like [0:1:9999]
 MAX_PROBLEMS = 20
 
@@ -107,10 +108,17 @@ def check(code: str) -> list[str]:
             problems.append(f"line {t.line}: {t.text} <...> loads a file, which isn't allowed")
         elif t.kind == "name" and t.text in LIMITS and nxt is not None and nxt.text == "=":
             value, after = _literal(ts, k + 2)
+            # $fn = $fn passes on a value that was already checked where it was set
+            itself = value is None and k + 2 < len(ts) and ts[k + 2].text == t.text
+            if itself:
+                after = k + 3
             ends = after >= len(ts) or ts[after].text in {";", ",", ")"}
             low, high = LIMITS[t.text]
+            if itself and ends:
+                continue
             if value is None or not ends:
-                problems.append(f"line {t.line}: {t.text} must be set to a plain number")
+                problems.append(f"line {t.line}: {t.text} must be set to a plain number, like "
+                                f"{t.text} = {EXAMPLE[t.text]}, not a name or a sum")  # fmt: skip
             elif not low <= value <= high:
                 problems.append(f"line {t.line}: {t.text} = {value:g} is outside {low:g}..{high:g}")
         elif t.kind == "name" and t.text == "font" and nxt is not None and nxt.text == "=":
