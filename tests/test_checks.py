@@ -55,7 +55,44 @@ def test_one_flipped_face_is_inconsistent():
 def test_a_floating_part_is_a_second_body():
     m = trimesh.util.concatenate([box(), box(5, 5, 5, at=(5, 5, 30))])
     c = result(m, "one body")
-    assert not c.passed and c.value == 2.0 and "floating" in c.detail
+    assert not c.passed and c.value == 2.0
+    assert (
+        "main part is 20.0 x 20.0 x 10.0 mm at x 0.0 to 20.0, y 0.0 to 20.0, z 0.0 to 10.0"
+        in c.detail
+    )
+    assert (
+        "a 5.0 x 5.0 x 5.0 mm part at x 5.0 to 10.0, y 5.0 to 10.0, z 30.0 to 35.0, "
+        "20.0 mm from it" in c.detail
+    )
+
+
+def test_the_main_part_is_the_biggest_whatever_the_order():
+    m = trimesh.util.concatenate([box(5, 5, 5, at=(50, 0, 0)), box(40, 40, 4)])
+    c = result(m, "one body")
+    assert "main part is 40.0 x 40.0 x 4.0 mm" in c.detail and "10.0 mm from it" in c.detail
+
+
+def test_a_part_that_only_touches_is_zero_away():
+    # meshes that touch but were never merged into one surface, as concatenating two boxes
+    m = trimesh.util.concatenate([box(), box(5, 5, 5, at=(0, 0, 10))])
+    c = result(m, "one body")
+    assert "0.0 mm from it" in c.detail
+
+
+def test_many_loose_parts_are_capped():
+    pins = [box(1, 1, 1, at=(30 + 3 * i, 0, 0)) for i in range(6)]
+    c = result(trimesh.util.concatenate([box(), *pins]), "one body")
+    assert c.value == 7.0 and "7 separate parts" in c.detail
+    assert c.detail.count("mm from it") == checks.MAX_NAMED and "3 more" in c.detail
+
+
+def test_a_loose_part_and_a_sealed_hollow_are_both_named():
+    outer, inner = box(44, 34, 19), box(40, 30, 15, at=(2, 2, 2))
+    inner.invert()
+    m = trimesh.util.concatenate([outer, inner, box(5, 5, 5, at=(0, 0, 40))])
+    c = result(m, "one body")
+    assert "2 separate parts" in c.detail and "21.0 mm from it" in c.detail
+    assert "sealed empty space inside (18000 mm³)" in c.detail
 
 
 def test_a_sphere_barely_touches_the_bed():

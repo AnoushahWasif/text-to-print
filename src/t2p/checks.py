@@ -92,20 +92,52 @@ def one_body(mesh: trimesh.Trimesh) -> Check:
     # a closed surface facing inwards is a sealed empty space inside a solid, not a second part;
     # saying so matters, because "a part may be floating" sends a model the wrong way
     hollows = [p for p in parts if p.is_watertight and p.volume < 0]
-    solids = len(parts) - len(hollows)
-    if hollows and solids == 1:
+    solids = [p for p in parts if not (p.is_watertight and p.volume < 0)]
+    sealed = ""
+    if hollows:
         space = -sum(p.volume for p in hollows)
-        return Check(
-            "one body", False,
-            f"a sealed empty space inside ({space:.0f} mm³): the top closes over a hollow, so "
-            "it can't print. Leave the top open, or make that part solid",
-            float(len(parts)),
-        )  # fmt: skip
-    return Check(
-        "one body", False,
-        f"{solids} separate parts: one may be floating, or they need printing apart",
-        float(len(parts)),
-    )  # fmt: skip
+        sealed = (f"a sealed empty space inside ({space:.0f} mm³): the top closes over a hollow, "
+                  "so it can't print. Leave the top open, or make that part solid")  # fmt: skip
+    if len(solids) == 1:
+        return Check("one body", False, sealed, float(len(parts)))
+    # the model can only move a part it can find, so say which one, where, and how far off
+    main, *rest = sorted(solids, key=lambda p: -p.area)
+    shown = [f"a {_size(p)} part at {_place(p)}, {_gap(main, p):.1f} mm from it" for p in
+             rest[:MAX_NAMED]]  # fmt: skip
+    if len(rest) > MAX_NAMED:
+        shown.append(f"{len(rest) - MAX_NAMED} more")
+    detail = (
+        f"{len(solids)} separate parts. The main part is {_size(main)} at {_place(main)}; "
+        f"{'; '.join(shown)}. Move each one to overlap the main part, or leave it out"
+    )
+    return Check("one body", False, f"{detail}. Also {sealed}" if sealed else detail,
+                 float(len(parts)))  # fmt: skip
+
+
+MAX_NAMED = 3  # extra parts described one by one; more would crowd the fix prompt
+MAX_POINTS = 20_000  # vertices compared per part when measuring a gap
+
+
+def _size(p: trimesh.Trimesh) -> str:
+    return " x ".join(f"{s:.1f}" for s in p.extents) + " mm"
+
+
+def _place(p: trimesh.Trimesh) -> str:
+    lo, hi = p.bounds
+    return ", ".join(f"{a} {lo[i]:.1f} to {hi[i]:.1f}" for i, a in enumerate("xyz"))
+
+
+def _gap(a: trimesh.Trimesh, b: trimesh.Trimesh) -> float:
+    """Shortest distance between two bodies, from each one's vertices to the other's surface.
+    Two skew edges can come a little closer than any vertex does, so this can slightly
+    overstate a gap, never invent one where the parts touch at a vertex or face."""
+
+    def nearest(points: np.ndarray, to: trimesh.Trimesh) -> float:
+        if len(points) > MAX_POINTS:
+            points = points[np.random.default_rng(0).choice(len(points), MAX_POINTS, False)]
+        return float(trimesh.proximity.closest_point(to, points)[1].min())
+
+    return min(nearest(b.vertices, a), nearest(a.vertices, b))
 
 
 def on_bed(mesh: trimesh.Trimesh, printer: Printer) -> Check:
