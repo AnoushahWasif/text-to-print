@@ -44,7 +44,9 @@ class Result:
     peak_mb: float
     errors: list[str] = field(default_factory=list)
     warnings: list[str] = field(default_factory=list)
-    stopped: str | None = None  # "time", "memory" or "size" when the render was killed
+    # "time", "memory" or "size" when the render was killed; "watch" when its memory couldn't
+    # be read, so the memory limit couldn't be kept
+    stopped: str | None = None
     refused: bool = False  # the code check refused it, so OpenSCAD never ran
 
 
@@ -104,22 +106,30 @@ def command(
             "model.scad"]  # fmt: skip
 
 
-def _tree_mb(p: psutil.Process) -> float:
+def _tree_mb(p: psutil.Process) -> float | None:
+    """Memory of the process and its children, or None when it can't be read. A limit that
+    can't be measured can't be kept, so the caller stops the render rather than treat it as 0."""
     total = 0
     try:
         procs = [p, *p.children(recursive=True)]
-    except psutil.Error:
-        return 0.0
+    except psutil.NoSuchProcess:
+        return 0.0  # it has just exited
+    except (psutil.Error, OSError):  # OSError: Windows short of memory (WinError 1455)
+        return None
     for q in procs:
-        with contextlib.suppress(psutil.Error):  # it may have just exited
+        try:
             total += q.memory_info().rss
+        except psutil.NoSuchProcess:  # it has just exited; caught first, as it's a psutil.Error
+            continue
+        except (psutil.Error, OSError):
+            return None
     return total / 1e6
 
 
 def _kill(p: psutil.Process) -> None:
     try:
         procs = [*p.children(recursive=True), p]
-    except psutil.Error:
+    except (psutil.Error, OSError):  # still kill the one process we know about
         procs = [p]
     for q in procs:
         with contextlib.suppress(psutil.Error):
@@ -203,8 +213,11 @@ def _run(
             )  # fmt: skip
             watch = psutil.Process(proc.pid)
             while proc.poll() is None:
-                peak = max(peak, _tree_mb(watch))
-                if time.monotonic() - started > timeout:
+                mb = _tree_mb(watch)
+                peak = max(peak, mb or 0.0)
+                if mb is None:
+                    stopped = "watch"
+                elif time.monotonic() - started > timeout:
                     stopped = "time"
                 elif peak > memory_mb:
                     stopped = "memory"
@@ -219,9 +232,13 @@ def _run(
         output = log.read_text("utf-8", errors="replace")
         errors, warnings = messages(output)
         if stopped:
-            limit = {"time": f"{timeout:g} s", "memory": f"{memory_mb:g} MB",
-                     "size": f"{max_stl} bytes"}[stopped]  # fmt: skip
-            errors.insert(0, f"render stopped: over the {stopped} limit ({limit})")
+            if stopped == "watch":
+                errors.insert(0, "render stopped: its memory couldn't be measured, so the "
+                                 f"{memory_mb:g} MB limit couldn't be kept")  # fmt: skip
+            else:
+                limit = {"time": f"{timeout:g} s", "memory": f"{memory_mb:g} MB",
+                         "size": f"{max_stl} bytes"}[stopped]  # fmt: skip
+                errors.insert(0, f"render stopped: over the {stopped} limit ({limit})")
         elif proc.returncode != 0 and not errors:
             # no ERROR line: OpenSCAD itself didn't start properly, so say what it printed
             last = (output.strip().splitlines() or ["no output"])[-1].strip()[:300]
