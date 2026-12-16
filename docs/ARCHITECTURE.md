@@ -84,7 +84,9 @@ The description is the user's own, but the OpenSCAD comes from a model and is tr
    - Its commonest fault was a box or cup closed on top over a hollow. The check caught it but first described it as "a part may be floating"; it now names a sealed hollow (a closed surface facing inwards).
    - One answer ran on for 26 minutes until the connection timed out. Answers are now capped at 3,000 tokens (`num_predict`), and the context window reserves room for them.
    - Ollama 0.40.22 is installed per-user with models in `D:\ollama-models` (the laptop's C: drive is nearly full) and its cloud features off (`OLLAMA_NO_CLOUD=1`); it listens on 127.0.0.1 only.
-6. **The fix loop is bounded and measured.** At most 3 rounds; stop early if a round passes or doesn't reduce the problems. The report shows every round.
+6. **The fix loop is bounded and measured.** At most 3 rounds; stop early if a round passes or isn't better than the one before (it renders where the last didn't, or has fewer problems). The report shows every round.
+   - After the test run (16 Dec), the 7b model's unrescued dev failures were read one by one. Three were the same syntax error, a shape stored in a variable, and the round got only OpenSCAD's "syntax error, line 6". `hints.py` now explains it; separate parts are described by size, place and gap; and rendering at last counts as progress (before, a round that rendered with as many problems as the unparseable one stopped the loop).
+   - Dev re-run (`reports/models-dev-feedback.json`): the open box was rescued, and the total stayed 6 of 12, because 3 of 12 first answers differed between runs even at temperature 0. The test split was not re-run.
 7. **Report as a static HTML page** with preview PNGs rendered by OpenSCAD from four angles. No 3D viewer in v1, which avoids shipping three.js; that may come later.
 8. **No cloud and no AWS in v1.** Everything runs on the laptop; CI runs the tests on hand-made models and a stand-in model.
 
