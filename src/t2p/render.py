@@ -134,7 +134,10 @@ def messages(text: str) -> tuple[list[str], list[str]]:
         if not m:
             continue
         msg = m.group(2).strip()[:300]
-        (errors if m.group(1) == "ERROR" else warnings).append(msg)
+        kept = errors if m.group(1) == "ERROR" else warnings
+        # a loop repeats the same warning; repeats would push the others past the cap
+        if msg not in kept:
+            kept.append(msg)
     return errors[:MAX_LINES], warnings[:MAX_LINES]
 
 
