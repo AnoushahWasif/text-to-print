@@ -13,7 +13,7 @@ from dataclasses import asdict, dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
 
-from t2p import __version__, answer, checks, prompt, render, tools
+from t2p import __version__, answer, checks, hints, prompt, render, tools
 from t2p.answer import AnswerError
 from t2p.checks import MeshError, Printer
 
@@ -78,6 +78,10 @@ def attempt(raw: str, number: int, folder: Path, printer: Printer, started: floa
     rnd.refused = result.refused
     if not result.ok:
         rnd.problems = [f"render: {e}" for e in result.errors] or ["render: failed"]
+        # added to the first problem, not as another one, so the count that decides whether a
+        # round improved stays the same
+        if hint := hints.explain(a.code, result.errors):
+            rnd.problems[0] += f". Likely cause: {hint}"
     else:
         rnd.rendered = True
         try:

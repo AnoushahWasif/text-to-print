@@ -115,3 +115,17 @@ def test_run_log_records_every_round(tmp_path):
     assert [c["name"] for c in log["rounds"][1]["checks"]][-2:] == ["overhangs", "walls"]
     assert log["stl_sha256"] == sha(o.stl.read_bytes())
     assert "a 40 mm block" not in (tmp_path / "run.json").read_text()  # only its hash
+
+
+@needs_openscad
+def test_a_shape_in_a_variable_comes_back_with_a_hint(tmp_path):
+    code = "box = difference() {\n  cube(20);\n  translate([2, 2, 2]) cube(16);\n};\nbox;"
+    model = Scripted(reply(code), reply(GOOD))
+    o = loop.make("an open box", model, tmp_path)
+    assert o.passed and o.best == 2
+    first = o.rounds[0].problems
+    assert len(first) == 2  # the hint is part of the parse error, not a third problem
+    assert (
+        "Likely cause: a shape is stored in a variable (line 1: box = difference(...))" in first[0]
+    )
+    assert "module box() { ... }" in model.prompts[1]
