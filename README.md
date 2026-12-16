@@ -75,6 +75,7 @@ Thirty descriptions were written and committed **before any model was run**: 12 
 
 What the numbers say:
 - **The fix loop doesn't earn its time with these models.** Across all 30 descriptions it turned a failure into a pass once. The 3b model sent back byte-identical code after being told exactly what was wrong.
+- **Better feedback helps a little, not enough to show in the total.** After the test run, three changes were made and measured on the dev set only (`reports/models-dev-feedback.json`): a separate part is now described by size, place and gap; a common syntax error (a shape stored in a variable, `box = difference() {...};`, 3 of the 7b model's 6 dev failures) comes back with its fix; and a round that renders at last counts as progress. The open box was then rescued in both re-runs, and a second part went from unparseable to rendering. The total stayed at 6 of 12, because a different part's first answer changed: even at temperature 0, 3 of 12 first answers weren't byte-identical between runs, so a difference of one part is noise at this size.
 - **Passing isn't the same as right.** The business card holder that "holds cards upright" came out as a flat strip, and the name sign above has no letters; both passed. Faithfulness is judged by hand from `bench/sheet.py`'s page, and the number will go here once a person has marked it.
 - **What the checks catch most** is a part sealed on top over a hollow (a box or cup that isn't open), which can't print. At first the check called it "a floating part", which sent the model the wrong way; it now names a sealed hollow.
 
@@ -113,11 +114,12 @@ src/t2p/
   prompt.py     what the model is asked
   answer.py     the model's answer, parsed strictly
   llm.py        Ollama client, loopback only
+  hints.py      plain explanations for common OpenSCAD mistakes
   loop.py       ask, check, render, check the mesh, fix; run.json
   report.py     report.html   (report/: page.html, page.css, report.js)
   tweak.py      new parameter values without the model
   cli.py        the t2p command
-tests/          225 tests; CI runs them on Linux with the real OpenSCAD
+tests/          238 tests; CI runs them on Linux with the real OpenSCAD
 bench/          model comparison and the faithfulness sheet
 eval/           the 30 descriptions, written before any model ran
 reports/        dev and test results
