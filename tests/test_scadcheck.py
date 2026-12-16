@@ -128,6 +128,9 @@ def test_ordinary_code_is_allowed(code):
         ("$fa = 0.1;", "outside 1..360"),
         ("$fn = big; sphere(5);", "plain number"),
         ("$fn = 32 * 32;", "plain number"),
+        ("$fn = 64; cylinder(h = 4, d = 9, $fn = $fn * 10);", "plain number"),
+        ("$fn = 64; cylinder(h = 4, d = 9, $fn = $fa);", "plain number"),
+        ("$fn = $fn + 1;", "plain number"),
         ("for (i = [0:1e6]) cube(1);", "steps; at most 10000"),
         ("for (i = [0:0.001:100]) cube(1);", "steps; at most 10000"),
         ('x = "unclosed;', "never closed"),
@@ -155,3 +158,23 @@ def test_the_tokeniser_never_crashes_on_noise():
     for _ in range(2000):
         code = "".join(rng.choice(alphabet) for _ in range(rng.randint(0, 120)))
         assert isinstance(scadcheck.check(code), list)
+
+
+def test_a_special_variable_passed_on_as_itself_is_fine():
+    # the 14b model's coaster: $fn is checked where it's set, then passed on unchanged
+    code = """$fn = 64;
+difference() {
+  cylinder(h = 4, d = 90, $fn = $fn);
+  cylinder(h = 2.8, d = 87.6, $fn = $fn);
+}
+module m($fa = $fa, $fs = $fs) sphere(5);
+m();"""
+    assert scadcheck.check(code) == []
+
+
+def test_the_refusal_shows_a_form_that_is_accepted():
+    (problem,) = scadcheck.check("n = 64;\n$fn = n;")
+    assert problem == (
+        "line 2: $fn must be set to a plain number, like $fn = 64, not a name or a sum"
+    )
+    assert scadcheck.check(problem.split("like ")[1].split(",")[0] + ";") == []
