@@ -139,3 +139,13 @@ def test_a_round_that_renders_at_last_counts_as_progress(tmp_path):
     o = loop.make("a block", model, tmp_path)
     assert [len(r.problems) for r in o.rounds[:2]] == [2, 2]
     assert o.passed and o.best == 3 and model.answers == []
+
+
+@needs_openscad
+def test_names_openscad_ignored_come_back_with_a_hint(tmp_path):
+    code = "module tray() { difference() { box([40, 30, 10]); box([36, 26, 10]); } }\ntray();"
+    model = Scripted(reply(code), reply(GOOD))
+    o = loop.make("a tray", model, tmp_path)
+    assert o.passed and o.best == 2 and len(o.rounds[0].problems) == 1
+    assert "top level object is empty. Likely cause: OpenSCAD ignored names" in model.prompts[1]
+    assert "module box (line 1; OpenSCAD's own is cube)" in model.prompts[1]

@@ -53,3 +53,48 @@ def test_openscad_names_the_line_the_hint_looks_for(tmp_path):
     assert not result.ok
     assert any("line 6" in e for e in result.errors), result.errors
     assert "box = difference" in hints.explain(SHAPE_IN_VARIABLE, result.errors)
+
+
+# dev 7's warnings, as OpenSCAD wrote them (after repeats were dropped)
+DEV_7 = [
+    'Ignoring unknown variable "pi" in file model.scad, line 6',
+    "undefined operation (number * undefined) in file model.scad, line 6",
+    "Ignoring unknown module 'chamfered_cube' in file model.scad, line 17",
+]
+
+
+def test_unknown_names_are_listed_with_their_lines():
+    hint = hints.unknown(DEV_7)
+    assert "variable pi (line 6; OpenSCAD's own is PI)" in hint
+    assert "module chamfered_cube (line 17)" in hint
+    assert "undefined operation" not in hint
+
+
+def test_a_name_used_on_several_lines_is_named_once():
+    warnings = [f"Ignoring unknown module 'box' in file model.scad, line {n}" for n in (9, 12, 12)]
+    hint = hints.unknown(warnings)
+    assert hint.count("module box") == 1 and "(lines 9, 12; OpenSCAD's own is cube)" in hint
+
+
+def test_unknown_functions_and_names_without_a_line():
+    hint = hints.unknown(["Ignoring unknown function 'rounded' in file model.scad, line 3",
+                          "Ignoring unknown variable 'w'"])  # fmt: skip
+    assert "function rounded (line 3)" in hint and "variable w." in hint
+
+
+def test_no_unknown_names_no_hint():
+    assert hints.unknown(["Viewall and autocenter disabled in favor of $vp*"]) == ""
+    assert hints.unknown([]) == ""
+
+
+def test_the_names_listed_are_capped():
+    warnings = [f"Ignoring unknown module 'm{i}' in file model.scad, line {i}" for i in range(9)]
+    assert hints.unknown(warnings).count("module m") == hints.MAX_NAMES
+
+
+@needs_openscad
+def test_openscad_warns_in_the_form_the_hint_reads(tmp_path):
+    code = "module tray() { difference() { box([120, 20, 10]); box([40, 20, 10]); } }\ntray();"
+    result = render.render(code, tmp_path / "tray.stl")
+    assert not result.ok and result.errors == ["Current top level object is empty."]
+    assert "module box (line 1; OpenSCAD's own is cube)" in hints.unknown(result.warnings)

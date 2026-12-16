@@ -80,8 +80,11 @@ def attempt(raw: str, number: int, folder: Path, printer: Printer, started: floa
         rnd.problems = [f"render: {e}" for e in result.errors] or ["render: failed"]
         # added to the first problem, not as another one, so the count that decides whether a
         # round improved stays the same
-        if hint := hints.explain(a.code, result.errors):
-            rnd.problems[0] += f". Likely cause: {hint}"
+        found = [h for h in (hints.explain(a.code, result.errors), hints.unknown(result.warnings))
+                 if h]  # fmt: skip
+        if found:
+            rnd.problems[0] = (rnd.problems[0].rstrip(".")
+                               + f". Likely cause: {'. Also: '.join(found)}")  # fmt: skip
     else:
         rnd.rendered = True
         try:

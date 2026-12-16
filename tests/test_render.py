@@ -131,3 +131,13 @@ def test_each_view_renders_a_png(tmp_path, view):
     r = render.preview(tray, out, view)
     assert r.ok, r.errors
     assert out.read_bytes()[:8] == b"\x89PNG\r\n\x1a\n" and out.stat().st_size > 2000
+
+
+def test_repeated_messages_dont_crowd_out_the_rest():
+    loop = 'WARNING: Ignoring unknown variable "pi" in file model.scad, line 6\n' * 50
+    last = "WARNING: Ignoring unknown module 'chamfered_cube' in file model.scad, line 17"
+    _, warnings = render.messages(loop + last)
+    assert warnings == [
+        'Ignoring unknown variable "pi" in file model.scad, line 6',
+        "Ignoring unknown module 'chamfered_cube' in file model.scad, line 17",
+    ]
