@@ -129,7 +129,8 @@ def make(
         if rnd.passed:
             stopped = "passed"
             break
-        if len(rounds) > 1 and len(rnd.problems) >= len(rounds[-2].problems):
+        # rendering at all counts as progress, even with as many problems as before
+        if len(rounds) > 1 and not _better(rnd, rounds[-2]):
             stopped = "no improvement"
             break
         text = fix_prompt(description, code, rnd.problems, printer)

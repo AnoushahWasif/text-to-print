@@ -129,3 +129,13 @@ def test_a_shape_in_a_variable_comes_back_with_a_hint(tmp_path):
         "Likely cause: a shape is stored in a variable (line 1: box = difference(...))" in first[0]
     )
     assert "module box() { ... }" in model.prompts[1]
+
+
+@needs_openscad
+def test_a_round_that_renders_at_last_counts_as_progress(tmp_path):
+    # round 1 can't be parsed (2 problems), round 2 renders with 2 failed checks: as many
+    # problems, but closer, so it gets another round
+    model = Scripted(reply("cube([10, 10, 10);"), reply(TWO_FAULTS), reply(GOOD))
+    o = loop.make("a block", model, tmp_path)
+    assert [len(r.problems) for r in o.rounds[:2]] == [2, 2]
+    assert o.passed and o.best == 3 and model.answers == []
