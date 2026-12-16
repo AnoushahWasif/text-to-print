@@ -141,3 +141,64 @@ def test_repeated_messages_dont_crowd_out_the_rest():
         'Ignoring unknown variable "pi" in file model.scad, line 6',
         "Ignoring unknown module 'chamfered_cube' in file model.scad, line 17",
     ]
+
+
+class Fake:
+    """A stand-in process whose memory reading fails in a chosen way."""
+
+    def __init__(self, error=None, rss=50e6):
+        self.error, self.rss = error, rss
+
+    def children(self, recursive=False):
+        if self.error:
+            raise self.error
+        return []
+
+    def memory_info(self):
+        return type("Mem", (), {"rss": self.rss})()
+
+
+def test_memory_is_the_whole_tree_or_unknown():
+    assert render._tree_mb(Fake()) == 50.0
+    assert render._tree_mb(Fake(psutil.NoSuchProcess(1))) == 0.0  # it has just exited
+    # can't be read, so the limit can't be kept: not 0 MB
+    assert render._tree_mb(Fake(psutil.AccessDenied(1))) is None
+    assert render._tree_mb(Fake(OSError(22, "The paging file is too small"))) is None
+
+
+@needs_openscad
+@pytest.mark.parametrize("error", [OSError(22, "The paging file is too small"),
+                                   psutil.AccessDenied(1)])  # fmt: skip
+def test_a_render_whose_memory_cant_be_read_is_stopped(tmp_path, monkeypatch, error):
+    # as in the 14b dev run: Windows short of memory while a render was being watched
+    def fail(self, recursive=False):
+        raise error
+
+    before = openscad_processes()
+    monkeypatch.setattr(psutil.Process, "children", fail)
+    out = tmp_path / "heavy.stl"
+    r = render.render(HEAVY, out)
+    assert not r.ok and r.stopped == "watch" and not out.exists()
+    assert r.errors[0] == ("render stopped: its memory couldn't be measured, so the 2048 MB "
+                           "limit couldn't be kept")  # fmt: skip
+    assert openscad_processes() <= before  # killed, even without its list of children
+
+
+def test_a_child_that_exits_while_being_measured_is_not_a_failure():
+    # 5 of 200 plain cube renders were stopped before this: the root process exited between
+    # listing it and reading its memory
+    class Gone(Fake):
+        def memory_info(self):
+            raise psutil.NoSuchProcess(1)
+
+    class Parent(Fake):
+        def children(self, recursive=False):
+            return [Gone()]
+
+    assert render._tree_mb(Parent()) == 50.0
+
+
+@needs_openscad
+def test_plain_renders_are_never_stopped_by_the_watch(tmp_path):
+    results = [render.render("cube(10);", tmp_path / f"{i}.stl") for i in range(100)]
+    assert [r.stopped for r in results if not r.ok] == []
