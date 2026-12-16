@@ -15,6 +15,11 @@ SHAPES = (
 PARSE_ERROR = re.compile(r"syntax error in file \S+, line \d+")
 SHAPE_VARIABLE = re.compile(rf"^\s*([A-Za-z_]\w*)\s*=\s*({'|'.join(SHAPES)})\s*\(")
 MAX_LINES = 3
+UNKNOWN = re.compile(r"Ignoring unknown (module|function|variable) ['\"]([^'\"]+)['\"]"
+                     r"(?: in file \S+, line (\d+))?")  # fmt: skip
+# names the models reach for that OpenSCAD spells differently
+BUILT_IN = {"pi": "PI", "box": "cube", "cuboid": "cube", "rectangle": "square", "cone": "cylinder"}
+MAX_NAMES = 5
 
 
 def explain(code: str, errors: list[str]) -> str:
@@ -34,4 +39,29 @@ def explain(code: str, errors: list[str]) -> str:
         f"a shape is stored in a variable ({where}). OpenSCAD can't do that: variables hold "
         f"only numbers, booleans, strings and lists. Write module {name}() {{ ... }} instead, "
         f"and draw it with {name}();"
+    )
+
+
+def unknown(warnings: list[str]) -> str:
+    """Names OpenSCAD ignored, or "". It only warns about them, so whatever they were meant to
+    build is silently left out, and the error the model sees is just "top level object is
+    empty"."""
+    lines: dict[tuple[str, str], list[str]] = {}
+    for w in warnings:
+        m = UNKNOWN.search(w)
+        if m:
+            seen = lines.setdefault((m.group(1), m.group(2)), [])
+            if m.group(3) and m.group(3) not in seen:
+                seen.append(m.group(3))
+    if not lines:
+        return ""
+    named = []
+    for (kind, name), at in list(lines.items())[:MAX_NAMES]:
+        where = [f"line{'s' if len(at) > 1 else ''} {', '.join(at)}"] if at else []
+        if name in BUILT_IN:
+            where.append(f"OpenSCAD's own is {BUILT_IN[name]}")
+        named.append(f"{kind} {name}" + (f" ({'; '.join(where)})" if where else ""))
+    return (
+        f"OpenSCAD ignored names it doesn't know, and left out what they were meant to build: "
+        f"{', '.join(named)}. Define each one, or use OpenSCAD's own"
     )
