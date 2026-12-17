@@ -71,12 +71,12 @@ Thirty descriptions were written and committed **before any model was run**: 12 
 | Rescued by the fix loop | 0 of 11 |
 | Checks failed by the rest | one body 9, overhangs 6, fits 2, walls 1 |
 | Median time per part | 144 s |
-| Looks like what was asked | not judged by a person yet |
+| Looks like what was asked | not judged by a person |
 
 What the numbers say:
 - **The fix loop doesn't earn its time with these models.** Across all 30 descriptions it turned a failure into a pass once. The 3b model sent back byte-identical code after being told exactly what was wrong.
 - **Better feedback helps a little, not enough to show in the total.** After the test run, three changes were made and measured on the dev set only (`reports/models-dev-feedback.json`): a separate part is now described by size, place and gap; a common syntax error (a shape stored in a variable, `box = difference() {...};`, 3 of the 7b model's 6 dev failures) comes back with its fix; and a round that renders at last counts as progress. The open box was then rescued in both re-runs, and a second part went from unparseable to rendering. The total stayed at 6 of 12, because a different part's first answer changed: even at temperature 0, 3 of 12 first answers weren't byte-identical between runs, so a difference of one part is noise at this size. A fourth change then named the modules and variables OpenSCAD ignored (`box()` that doesn't exist, `pi` for `PI`), which until then left only "top level object is empty". In its re-run (`reports/models-dev-names.json`, 7 of 12, one of them a varied first answer) the pen holder rendered for the first time in any run, as two 1 mm cubes, and the model then resent the same code.
-- **Passing isn't the same as right.** The business card holder that "holds cards upright" came out as a flat strip, and the name sign above has no letters; both passed. Faithfulness is judged by hand from `bench/sheet.py`'s page, and the number will go here once a person has marked it.
+- **Passing isn't the same as right.** The business card holder that "holds cards upright" came out as a flat strip, and the name sign above has no letters; both passed. Faithfulness can be judged by hand on the page `bench/sheet.py` builds (one row per part, yes / partly / no), but nobody has marked it, so there's no faithfulness number.
 - **What the checks catch most** is a part sealed on top over a hollow (a box or cup that isn't open), which can't print. At first the check called it "a floating part", which sent the model the wrong way; it now names a sealed hollow.
 
 **The checks themselves** were tested on hand-made parts with one known fault each:
@@ -131,7 +131,7 @@ Python 3.12 with uv; OpenSCAD 2026.12.04 (Manifold backend, run as a separate pr
 
 ## Limitations
 
-- **It mostly doesn't work yet.** 39% of test parts pass every check, and some of those aren't the part that was asked for. Faithfulness hasn't been judged by a person.
+- **It mostly doesn't work yet.** 39% of test parts pass every check, and some of those aren't the part that was asked for. Faithfulness wasn't judged by a person.
 - **The fix loop barely helps** with these local models (one rescue in 30). A larger model might use the feedback; that hasn't been tried, because a paid model needs a separate decision.
 - **Checks are geometric only.** Nothing here knows about strength, material, tolerances between parts that fit together, or how much load a part can take. Don't use it for anything load-bearing.
 - **Known false alarm:** the top of a small horizontal hole counts as overhang, though printers usually bridge it.
