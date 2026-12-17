@@ -132,7 +132,7 @@ Python 3.12 with uv; OpenSCAD 2026.12.04 (Manifold backend, run as a separate pr
 ## Limitations
 
 - **It mostly doesn't work yet.** 39% of test parts pass every check, and some of those aren't the part that was asked for. Faithfulness wasn't judged by a person.
-- **The fix loop barely helps** with these local models (one rescue in 30). A larger model might use the feedback; that hasn't been tried, because a paid model needs a separate decision.
+- **The fix loop barely helps** with these local models (one rescue in 30). A larger model might use the feedback, but that's untested. A paid model wasn't tried (it needs a separate decision). qwen2.5-coder:14b was tried on the dev set and stopped after 4 of 12 parts when the laptop ran out of memory (it needs about 11 GB free). It passed 0 of those 4, against 2 of 4 for the 7b, and took 4 to 12 minutes per part against 1 to 4. Four parts is too few to call it worse.
 - **Checks are geometric only.** Nothing here knows about strength, material, tolerances between parts that fit together, or how much load a part can take. Don't use it for anything load-bearing.
 - **Known false alarm:** the top of a small horizontal hole counts as overhang, though printers usually bridge it.
 - **Parts aren't re-oriented.** A part that would print well on its side is checked as modelled.
