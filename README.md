@@ -119,7 +119,7 @@ src/t2p/
   report.py     report.html   (report/: page.html, page.css, report.js)
   tweak.py      new parameter values without the model
   cli.py        the t2p command
-tests/          238 tests; CI runs them on Linux with the real OpenSCAD
+tests/          256 tests; CI runs them on Linux with the real OpenSCAD
 bench/          model comparison and the faithfulness sheet
 eval/           the 30 descriptions, written before any model ran
 reports/        dev and test results
